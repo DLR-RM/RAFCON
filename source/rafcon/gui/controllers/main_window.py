@@ -722,7 +722,7 @@ class MainWindowController(ExtendedController):
         """Saves current configuration of windows and panes to the runtime config file, before RAFCON is closed."""
         plugins.run_hook("pre_destruction")
 
-        logger.debug("Saving runtime config to {0}".format(global_runtime_config.config_file_path))
+        logger.debug("Saving runtime config to %s", global_runtime_config.config_file_path)
 
         # store pane last positions
         for key, widget_name in constants.PANE_ID.items():

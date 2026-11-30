@@ -116,7 +116,7 @@ class StateOutcomesListController(ListViewController):
         outcome = self.list_store[path][self.CORE_STORAGE_ID]
         try:
             outcome.name = new_name
-            logger.debug("Outcome name changed to '{0}'".format(outcome.name))
+            logger.debug("Outcome name changed to '%s'", outcome.name)
         except (ValueError, TypeError) as e:
             logger.warning("The name of the outcome could not be changed: {0}".format(e))
         self.list_store[path][self.NAME_STORAGE_ID] = outcome.name
@@ -326,8 +326,8 @@ class StateOutcomesListController(ListViewController):
             # and the code line to access the state_id of a sibling state cannot be done any more
             # actually this should be solved by connecting to the destruction_signal and relieve all models upon
             # receiving it, but the TODO below prevents this
-            logger.debug("Error: Unexpected failure while update of outcomes of {0} with path {1} "
-                             "with initiator {2}".format(self.model.state, self.model.state.get_path(), initiator))
+            logger.debug("Error: Unexpected failure while update of outcomes of %s with path %s "
+                             "with initiator %s", self.model.state, self.model.state.get_path(), initiator)
 
     @ListViewController.observe("parent", after=True)
     @ListViewController.observe("outcomes", after=True)

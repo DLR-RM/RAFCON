@@ -218,8 +218,8 @@ class GlobalVariableManagerController(ListViewController):
             old_type = data_type
             if issubclass(data_type, type(None)):
                 old_type = type(old_value)
-                logger.debug("Trying to parse '{}' to type '{}' of old global variable value '{}'".format(
-                    new_value_as_string, old_type.__name__, old_value))
+                logger.debug("Trying to parse '%s' to type '%s' of old global variable value '%s'",
+                             new_value_as_string, old_type.__name__, old_value)
             try:
                 new_value = type_helpers.convert_string_value_to_type_value(new_value_as_string, old_type)
             except (AttributeError, ValueError) as e:

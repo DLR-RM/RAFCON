@@ -28,7 +28,7 @@ class FileSystemConsumer(AbstractExecutionHistoryConsumer):
             # protocol 2 cause of in some cases smaller file size
             # writeback disabled, cause we don't need caching of entries in memory but continuous writes to the disk
             self.store = shelve.open(self.filename, flag='c', protocol=2, writeback=False)
-            logger.debug('Openend log file for writing %s' % self.filename)
+            logger.debug('Openend log file for writing %s', self.filename)
         except Exception:
             logger.exception('Exception:')
 
@@ -77,7 +77,7 @@ class FileSystemConsumer(AbstractExecutionHistoryConsumer):
             try:
                 self.store.close()
                 self.store = shelve.open(self.filename, flag='c', protocol=2, writeback=False)
-                logger.debug('Flushed log file %s' % self.filename)
+                logger.debug('Flushed log file %s', self.filename)
             except Exception:
                 if self.destroyed:
                     pass  # this is fine
@@ -90,13 +90,14 @@ class FileSystemConsumer(AbstractExecutionHistoryConsumer):
         with self.store_lock:
             try:
                 self.store.close()
-                logger.debug('Closed log file %s' % self.filename)
+                logger.debug('Closed log file %s', self.filename)
                 if make_read_and_writable_for_all:
                     ret = subprocess.call(['chmod', 'a+rw', self.filename])
                     if ret:
-                        logger.debug('Could not make log file readable for all. chmod a+rw failed on %s.' % self.filename)
+                        logger.debug('Could not make log file readable for all. chmod a+rw failed on %s.',
+                                     self.filename)
                     else:
-                        logger.debug('Set log file readable for all via chmod a+rw, file %s' % self.filename)
+                        logger.debug('Set log file readable for all via chmod a+rw, file %s', self.filename)
             except Exception:
                 logger.exception('Exception:')
 
@@ -107,6 +108,6 @@ class FileSystemConsumer(AbstractExecutionHistoryConsumer):
             self.destroyed = True
             try:
                 self.store.close()
-                logger.debug('Closed log file %s' % self.filename)
+                logger.debug('Closed log file %s', self.filename)
             except Exception:
                 logger.exception('Exception:')

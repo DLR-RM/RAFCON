@@ -198,7 +198,7 @@ class StateMachinesEditorController(ExtendedController):
         assert isinstance(state_machine_m, StateMachineModel)
 
         sm_id = state_machine_m.state_machine.state_machine_id
-        logger.debug("Create new graphical editor for state machine with id %s" % str(sm_id))
+        logger.debug("Create new graphical editor for state machine with id %s", str(sm_id))
 
         graphical_editor_view = GraphicalEditorGaphasView(state_machine_m)
         graphical_editor_ctrl = GraphicalEditorGaphasController(state_machine_m, graphical_editor_view)

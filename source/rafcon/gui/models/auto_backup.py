@@ -11,6 +11,8 @@
 # Rico Belder <rico.belder@dlr.de>
 # Sebastian Brunner <sebastian.brunner@dlr.de>
 
+import logging
+import logging
 import os
 import time
 import threading
@@ -48,13 +50,15 @@ except (OSError, ImportError):
 
 
 def generate_rafcon_instance_lock_file():
-    logger.debug(_("Generate lock file for RAFCON instance {0}".format(os.getpid())))
+    if logger.isEnabledFor(logging.DEBUG):
+        logger.debug(_("Generate lock file for RAFCON instance {0}".format(os.getpid())))
     file_handler = open(RAFCON_INSTANCE_LOCK_FILE_PATH, 'a+')
     file_handler.close()
 
 
 def remove_rafcon_instance_lock_file():
-    logger.debug(_("Remove lock file for RAFCON instance {0}".format(os.getpid())))
+    if logger.isEnabledFor(logging.DEBUG):
+        logger.debug(_("Remove lock file for RAFCON instance {0}".format(os.getpid())))
     if os.path.exists(RAFCON_INSTANCE_LOCK_FILE_PATH):
         os.remove(RAFCON_INSTANCE_LOCK_FILE_PATH)
     else:
@@ -90,8 +94,8 @@ def move_dirty_lock_file(dirty_lock_file, sm_path):
     """ Move the dirt_lock file to the sm_path and thereby is not found by auto recovery of backup anymore """
     if dirty_lock_file is not None \
             and not dirty_lock_file == os.path.join(sm_path, dirty_lock_file.split(os.sep)[-1]):
-        logger.debug("Move dirty lock from root tmp folder {0} to state machine folder {1}"
-                     "".format(dirty_lock_file, os.path.join(sm_path, dirty_lock_file.split(os.sep)[-1])))
+        logger.debug("Move dirty lock from root tmp folder %s to state machine folder %s"
+                     "", dirty_lock_file, os.path.join(sm_path, dirty_lock_file.split(os.sep)[-1]))
         os.rename(dirty_lock_file, os.path.join(sm_path, dirty_lock_file.split(os.sep)[-1]))
 
 
@@ -184,7 +188,7 @@ def check_for_crashed_rafcon_instances():
                     if path is not None and response_id == 3:  # with path and Ignore and remove button is pressed
                         move_dirty_lock_file(full_path_dirty_lock, path)
                     if os.path.exists(os.path.join(MY_RAFCON_TEMP_PATH, pid, 'lock')):
-                        logger.debug("Remove instance lock {0}".format(os.path.join(MY_RAFCON_TEMP_PATH, pid, 'lock')))
+                        logger.debug("Remove instance lock %s", os.path.join(MY_RAFCON_TEMP_PATH, pid, 'lock'))
                         os.remove(os.path.join(MY_RAFCON_TEMP_PATH, pid, 'lock'))
 
         if response_id in [1, 2, 3]:
@@ -208,8 +212,8 @@ def check_for_crashed_rafcon_instances():
                         with open(full_path) as f:
                             path = f.readline().replace('\n', '')
                             if os.path.isdir(path) and os.path.exists(os.path.join(path, storage.STATEMACHINE_FILE)):
-                                logger.debug("Found restorable state machine from crashed instance {0} in path: {1}"
-                                             "".format(folder, path))
+                                logger.debug("Found restorable state machine from crashed instance %s in path: %s"
+                                             "", folder, path)
                                 modification_time = time.ctime(os.path.getmtime(os.path.join(MY_RAFCON_TEMP_PATH, folder)))
                                 restorable_sm.append((path, folder, elem, modification_time, full_path))
                             else:
@@ -303,10 +307,12 @@ class AutoBackupModel(ModelMT):
             # data used for restore tabs -> (having the information to load state machines without loading them)
             self.meta['last_saved']['file_system_path'] = state_machine_model.state_machine.file_system_path
 
-        logger.debug("The auto-backup for state-machine {2} is {0} and set to '{1}'"
-                     "".format('ENABLED' if self.timed_temp_storage_enabled else 'DISABLED',
-                               'fix interval mode' if self.only_fix_interval else 'dynamic interval mode',
-                               self.state_machine_model.state_machine.state_machine_id))
+        logger.debug(
+            "The auto-backup for state-machine %s is %s and set to '%s'",
+            self.state_machine_model.state_machine.state_machine_id,
+            'ENABLED' if self.timed_temp_storage_enabled else 'DISABLED',
+            'fix interval mode' if self.only_fix_interval else 'dynamic interval mode',
+        )
 
         # register observer before initializing check loop
         self.observe_model(self.state_machine_model)
@@ -435,7 +441,7 @@ class AutoBackupModel(ModelMT):
             with self.timer_request_lock:
                 self.__perform_storage = True
             sm = self.state_machine_model.state_machine
-            logger.debug('Performing auto backup of state machine {} to temp folder'.format(sm.state_machine_id))
+            logger.debug('Performing auto backup of state machine %s to temp folder', sm.state_machine_id)
             self.update_tmp_storage_path()
             storage.save_state_machine_to_path(sm, self._tmp_storage_path, delete_old_state_machine=True, as_copy=True)
             self.update_last_backup_meta_data()

@@ -140,7 +140,7 @@ class ExecutionState(State):
         if self.is_root_state and self.execution_history is not None:
             self.execution_history.push_call_history_item(self, CallType.EXECUTE, None, self.input_data)
 
-        logger.debug("Running {0}{1}".format(self, " (backwards)" if self.backward_execution else ""))
+        logger.debug("Running %s%s", self, " (backwards)" if self.backward_execution else "")
         if self.backward_execution:
             self.setup_backward_run()
         else:

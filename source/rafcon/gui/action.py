@@ -24,6 +24,7 @@ to define specific _-Action-Classes for simple/specific edit actions.
 import copy
 import json
 import difflib
+import logging
 from collections import namedtuple
 
 from rafcon.design_patterns.mvc.model import ModelMT
@@ -157,14 +158,15 @@ def create_state_from_image(state_image):
             try:
                 state.add_state(child_state)
             except Exception as e:
-                logger.debug(str(e))
+                logger.debug("%s", e)
                 logger.error(
                     "try to add state %s to state %s with states %s" % (child_state, state, state.states.keys()))
 
         def print_states(state):
             if isinstance(state, ContainerState):
                 for state_id, child_state in state.states.items():
-                    logger.verbose(child_state.get_path())
+                    if logger.isEnabledFor(logging.VERBOSE):
+                        logger.verbose(child_state.get_path())
                     print_states(child_state)
 
     # Child states were added, now we can add transitions and data flows
@@ -201,7 +203,7 @@ def get_state_element_meta(state_model, with_parent_linkage=True, with_verbose=F
                     meta_dict['related_parent_data_flows'][data_flow.data_flow_id] = meta_dump_or_deepcopy(data_flow_m.meta)
 
     if with_verbose:
-        logger.verbose("STORE META for STATE: {0} {1}".format(state_model.state.state_id, state_model.state.name))
+        logger.verbose("STORE META for STATE: %s %s", state_model.state.state_id, state_model.state.name)
     meta_dict['is_start'] = state_model.is_start
 
     meta_dict['income'] = meta_dump_or_deepcopy(state_model.income.meta)
@@ -209,41 +211,41 @@ def get_state_element_meta(state_model, with_parent_linkage=True, with_verbose=F
     for elem in state_model.outcomes:
         meta_dict['outcomes'][elem.outcome.outcome_id] = meta_dump_or_deepcopy(elem.meta)
         if with_verbose:
-            logger.verbose("outcome: id {0} all ids {1} ids in dict {2}"
-                           "".format(elem.outcome.outcome_id, elem.parent.state.outcomes.keys(), meta_dict['outcomes'].keys()))
+            logger.verbose("outcome: id %s all ids %s ids in dict %s",
+                           elem.outcome.outcome_id, elem.parent.state.outcomes.keys(), meta_dict['outcomes'].keys())
     for elem in state_model.input_data_ports:
         meta_dict['input_data_ports'][elem.data_port.data_port_id] = meta_dump_or_deepcopy(elem.meta)
         if with_verbose:
-            logger.verbose("input: id {0} all ids {1} ids in dict {2}"
-                           "".format(elem.data_port.data_port_id, elem.parent.state.input_data_ports.keys(), meta_dict['input_data_ports'].keys()))
+            logger.verbose("input: id %s all ids %s ids in dict %s", elem.data_port.data_port_id,
+                           elem.parent.state.input_data_ports.keys(), meta_dict['input_data_ports'].keys())
     for elem in state_model.output_data_ports:
         meta_dict['output_data_ports'][elem.data_port.data_port_id] = meta_dump_or_deepcopy(elem.meta)
         if with_verbose:
-            logger.verbose("output: id {0} all ids {1} ids in dict {2}"
-                           "".format(elem.data_port.data_port_id, elem.parent.state.output_data_ports.keys(), meta_dict['output_data_ports'].keys()))
+            logger.verbose("output: id %s all ids %s ids in dict %s", elem.data_port.data_port_id,
+                           elem.parent.state.output_data_ports.keys(), meta_dict['output_data_ports'].keys())
 
     meta_dict['state'] = meta_dump_or_deepcopy(state_model.meta)
     if isinstance(state_model, ContainerStateModel):
         for child_state_id, child_state_m in state_model.states.items():
             meta_dict['states'][child_state_m.state.state_id] = get_state_element_meta(child_state_m, with_parent_linkage)
             if with_verbose:
-                logger.verbose("FINISHED STORE META for STATE: id {0} other ids {1} parent state-id {2}"
-                               "".format(child_state_id, meta_dict['states'].keys(), state_model.state.state_id))
+                logger.verbose("FINISHED STORE META for STATE: id %s other ids %s parent state-id %s",
+                               child_state_id, meta_dict['states'].keys(), state_model.state.state_id)
         for elem in state_model.transitions:
             meta_dict['transitions'][elem.transition.transition_id] = meta_dump_or_deepcopy(elem.meta)
             if with_verbose:
-                logger.verbose("transition: id {0} all ids {1} ids in dict {2}"
-                               "".format(elem.transition.transition_id, elem.parent.state.transitions.keys(), meta_dict['transitions'].keys()))
+                logger.verbose("transition: id %s all ids %s ids in dict %s", elem.transition.transition_id,
+                               elem.parent.state.transitions.keys(), meta_dict['transitions'].keys())
         for elem in state_model.data_flows:
             meta_dict['data_flows'][elem.data_flow.data_flow_id] = meta_dump_or_deepcopy(elem.meta)
             if with_verbose:
-                logger.verbose("data_flow: id {0} all ids {1} ids in dict {2}"
-                               "".format(elem.data_flow.data_flow_id, elem.parent.state.data_flows.keys(), meta_dict['data_flows'].keys()))
+                logger.verbose("data_flow: id %s all ids %s ids in dict %s", elem.data_flow.data_flow_id,
+                               elem.parent.state.data_flows.keys(), meta_dict['data_flows'].keys())
         for elem in state_model.scoped_variables:
             meta_dict['scoped_variables'][elem.scoped_variable.data_port_id] = meta_dump_or_deepcopy(elem.meta)
             if with_verbose:
-                logger.verbose("scoped_variable: id {0} all ids {1} ids in dict {2}"
-                               "".format(elem.scoped_variable.data_port_id, elem.parent.state.scoped_variables.keys(), meta_dict['scoped_variables'].keys()))
+                logger.verbose("scoped_variable: id %s all ids %s ids in dict %s", elem.scoped_variable.data_port_id,
+                               elem.parent.state.scoped_variables.keys(), meta_dict['scoped_variables'].keys())
 
     # store meta_data_was_scaled parameter to avoid repetitive port scaling
     if isinstance(state_model, LibraryStateModel):
@@ -265,17 +267,16 @@ def check_state_model_for_is_start_state(state_model):
 
 def insert_state_meta_data(meta_dict, state_model, with_verbose=False, level=None):
     def missing_meta_data_log_msg(state_model, elem, meta_dict, dict_key, existing_model_list):
-        logger.verbose("Storage Dict seems to miss Meta-Data of {5} in State: {0} {1} for {5}:"
-                       " {2}\nreal: {3}\nstorage: {4}".format(state_model.state.state_id,
-                                                              state_model.state.name,
-                                                              elem,
-                                                              existing_model_list,
-                                                              meta_dict[dict_key],
-                                                              dict_key[:-1].replace('_', '-')))
+        if logger.isEnabledFor(logging.VERBOSE):
+            elem_label = dict_key[:-1].replace('_', '-')
+            logger.verbose("Storage Dict seems to miss Meta-Data of %s in State: %s %s for %s:"
+                           " %s\nreal: %s\nstorage: %s",
+                           elem_label, state_model.state.state_id, state_model.state.name, elem_label,
+                           elem, existing_model_list, meta_dict[dict_key])
 
     state_model.meta = meta_dump_or_deepcopy(meta_dict['state'])
     if with_verbose:
-        logger.verbose("INSERT META for STATE: {0} {1}".format(state_model.state.state_id, state_model.state.name))
+        logger.verbose("INSERT META for STATE: %s %s", state_model.state.state_id, state_model.state.name)
 
     if 'income' in meta_dict:
         state_model.income.meta = meta_dump_or_deepcopy(meta_dict['income'])
@@ -316,7 +317,7 @@ def insert_state_meta_data(meta_dict, state_model, with_verbose=False, level=Non
                     logger.warning("no meta data for STATE: '{0}' in storage".format(state_m.state.state_id))
 
             if with_verbose:
-                logger.verbose("FINISHED META for STATE: ", state_m.state.state_id)
+                logger.verbose("FINISHED META for STATE: %s", state_m.state.state_id)
         for elem in state_model.transitions:
             if elem.transition.transition_id in meta_dict['transitions']:
                 elem.meta = meta_dump_or_deepcopy(meta_dict['transitions'][elem.transition.transition_id])
@@ -749,14 +750,14 @@ class StateMachineAction(Action, ModelMT):
         root_state_image = create_state_from_image(state_image)
 
         if self.with_verbose:
-            logger.verbose("#H# TRY STATE_HELPER storage type {0} current type {1}"
-                           "".format(type(root_state_image), state.__class__))
+            logger.verbose("#H# TRY STATE_HELPER storage type %s current type %s"
+                           "", type(root_state_image), state.__class__)
             if root_state_image.__class__ == state.__class__:
                 logger.verbose("SM update_root_state_from_image: with NO type change")
 
         new_state_class = root_state_image.__class__
 
-        logger.verbose("DO root version change " + self.action_type)
+        logger.verbose("DO root version change %s", self.action_type)
 
         previous_model = self.state_machine_model.root_state
         affected_models = [previous_model, ]
@@ -1010,11 +1011,11 @@ class RemoveObjectAction(Action):
 
         partial_path = self.removed_object_identifier._path.split('/')
         for path_element in storage_path.split('/'):
-            logger.debug("pop: " + partial_path.pop(0))
+            logger.debug("pop: %s", partial_path.pop(0))
         for path_element in partial_path:
             state_image_of_state = state_image_of_state.states[path_element]
             state = state.states[path_element]
-            logger.debug("state is now: {0} {1}".format(state.state_id, state_image_of_state.state_id))
+            logger.debug("state is now: %s %s", state.state_id, state_image_of_state.state_id)
 
         return state, state_image_of_state
 

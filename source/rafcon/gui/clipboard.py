@@ -261,7 +261,7 @@ class Clipboard(Observable):
 
         new_state_id = target_state.add_state(orig_state_copy)
         if not old_state_id == new_state_id:
-            logger.debug("Change state_id of pasted state from '{0}' to '{1}'".format(old_state_id, new_state_id))
+            logger.debug("Change state_id of pasted state from '%s' to '%s'", old_state_id, new_state_id)
 
         # check that the model in the list expected_future_model was used otherwise show a warning
         error_msg = "The model of the already existing state copy was not used."

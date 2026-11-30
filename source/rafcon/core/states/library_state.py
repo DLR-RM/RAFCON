@@ -235,7 +235,7 @@ class LibraryState(State):
             if self.state_copy:
                 self.state_copy.destroy(recursive)
             else:
-                logger.verbose("Multiple calls of destroy {0}".format(self))
+                logger.verbose("Multiple calls of destroy %s", self)
             self._state_copy = None
 
     def run(self):
@@ -245,14 +245,14 @@ class LibraryState(State):
         :return:
         """
         self.state_execution_status = StateExecutionStatus.ACTIVE
-        logger.debug("Entering library state '{0}' with name '{1}'".format(self.library_name, self.name))
+        logger.debug("Entering library state '%s' with name '%s'", self.library_name, self.name)
         self.state_copy._run_id = self._run_id
         self.state_copy.input_data = self.input_data
         self.state_copy.output_data = self.output_data
         self.state_copy.execution_history = self.execution_history
         self.state_copy.backward_execution = self.backward_execution
         self.state_copy.run()
-        logger.debug("Exiting library state '{0}' with name '{1}'".format(self.library_name, self.name))
+        logger.debug("Exiting library state '%s' with name '%s'", self.library_name, self.name)
         self.state_execution_status = StateExecutionStatus.WAIT_FOR_NEXT_STATE
         self.finalize(self.state_copy.final_outcome)
 

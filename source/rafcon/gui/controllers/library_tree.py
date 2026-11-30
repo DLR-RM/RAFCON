@@ -23,6 +23,8 @@
 from gi.repository import GObject
 from gi.repository import Gtk
 from gi.repository import Gdk
+import logging
+import logging
 import os
 from functools import partial
 
@@ -341,7 +343,7 @@ class LibraryTreeController(ExtendedController):
         physical_library_path = model[row][self.ITEM_STORAGE_ID]
         assert isinstance(physical_library_path, str)
 
-        logger.debug("Opening library as state-machine from path '{0}'".format(physical_library_path))
+        logger.debug("Opening library as state-machine from path '%s'", physical_library_path)
         state_machine = gui_helper_state_machine.open_state_machine(physical_library_path)
         if state_machine:
             global_runtime_config.update_recently_opened_state_machines_with(state_machine)
@@ -463,13 +465,13 @@ class LibraryTreeController(ExtendedController):
                     global_config.save_configuration()
                     self.model.library_manager.refresh_libraries()
                 elif "libraries" in menu_item_text:
-                    logger.debug("Remove of all libraries in {} is triggered.".format(library_os_path))
+                    logger.debug("Remove of all libraries in %s is triggered.", library_os_path)
                     import shutil
                     shutil.rmtree(library_os_path)
                     self.model.library_manager.refresh_libraries()
                 else:
 
-                    logger.debug("Remove of Library {} is triggered.".format(library_os_path))
+                    logger.debug("Remove of Library %s is triggered.", library_os_path)
                     self.model.library_manager.remove_library_from_file_system(library_path,
                                                                                library_name)
             elif response_id in [2, -4]:
@@ -550,9 +552,10 @@ class LibraryTreeController(ExtendedController):
         if library_path is None:
             return None
 
-        logger.debug("Link library state '{0}' (with library tree path: {2} and file system path: {1}) into state "
-                     "machine.".format(str(item_key), library_os_path,
-                                       self.convert_if_human_readable(str(library_path)) + "/" + str(item_key)))
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug("Link library state '%s' (with library tree path: %s and file system path: %s) into state "
+                         "machine.", str(item_key),
+                         self.convert_if_human_readable(str(library_path)) + "/" + str(item_key), library_os_path)
         library_name = library_os_path.split(os.path.sep)[-1]
         return LibraryState(library_path, library_name, "0.1", format_folder_name_human_readable(library_name))
 

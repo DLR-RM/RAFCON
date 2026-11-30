@@ -70,7 +70,7 @@ def add_transitions_from_selected_state_to_parent():
     if selected_state_m is None:
         logger.warning("Can not {0} {1}: {2}".format(task_string, sub_task_string, msg))
         return
-    logger.debug("Check to {0} {1} ...".format(task_string, sub_task_string))
+    logger.debug("Check to %s %s ...", task_string, sub_task_string)
     state = selected_state_m.state
     parent_state = state.parent
 
@@ -90,7 +90,7 @@ def add_transitions_from_selected_state_to_parent():
             transition = parent_state.get_transition_for_outcome(state, from_outcome)
             parent_state.remove(transition)
     elif oc_not_connected:
-        logger.debug("Create transition {0} ... ".format(sub_task_string))
+        logger.debug("Create transition %s ... ", sub_task_string)
         for from_outcome in from_outcomes:
             parent_state.add_transition(state.state_id, from_outcome.outcome_id,
                                         parent_state.state_id, to_outcome.outcome_id)
@@ -116,7 +116,7 @@ def add_transitions_to_closest_sibling_state_from_selected_state():
     if selected_state_m is None:
         logger.warning("Can not {0} {1}: {2}".format(task_string, sub_task_string, msg))
         return
-    logger.debug("Check to {0} {1} ...".format(task_string, sub_task_string))
+    logger.debug("Check to %s %s ...", task_string, sub_task_string)
     state = selected_state_m.state
     parent_state = state.parent
 
@@ -134,7 +134,7 @@ def add_transitions_to_closest_sibling_state_from_selected_state():
     from_oc_not_connected = [oc for oc in from_outcomes if not state.parent.get_transition_for_outcome(state, oc)]
     # all ports not connected connect to next state income
     if from_oc_not_connected:
-        logger.debug("Create transition {0} ...".format(sub_task_string))
+        logger.debug("Create transition %s ...", sub_task_string)
         for from_outcome in from_oc_not_connected:
             parent_state.add_transition(state.state_id, from_outcome.outcome_id, to_state.state_id, None)
     # no transitions are removed if not all connected to the same other state
@@ -169,7 +169,7 @@ def add_transitions_from_closest_sibling_state_to_selected_state():
     if selected_state_m is None:
         logger.warning("Can not {0} {1}: {2}".format(task_string, sub_task_string, msg))
         return
-    logger.debug("Check to {0} {1} ...".format(task_string, sub_task_string))
+    logger.debug("Check to %s %s ...", task_string, sub_task_string)
     state = selected_state_m.state
     parent_state = state.parent
 
@@ -188,7 +188,7 @@ def add_transitions_from_closest_sibling_state_to_selected_state():
 
     # all ports not connected connect to state income
     if from_oc_not_connected:
-        logger.debug("Create transitions {0} ...".format(sub_task_string))
+        logger.debug("Create transitions %s ...", sub_task_string)
         for from_outcome in from_oc_not_connected:
             parent_state.add_transition(from_state.state_id, from_outcome.outcome_id, state.state_id, None)
     # no transitions are removed if not all connected to the same other target

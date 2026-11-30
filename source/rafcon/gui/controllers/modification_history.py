@@ -122,7 +122,7 @@ class ModificationHistoryTreeController(ExtendedController):
         self.redo(None, None)
 
     def on_reset_button_clicked(self, widget, event=None):
-        logger.debug("Reset modification history of state machine of {0}.".format(self.model))
+        logger.debug("Reset modification history of state machine of %s.", self.model)
         with self._selected_sm_model.storage_lock:
             self._selected_sm_model.history.modifications.reset()
 

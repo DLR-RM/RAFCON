@@ -72,7 +72,7 @@ def install_fonts(restart=False):
             num_faces_to_be_installed = len([name for name in os.listdir(fonts_folder) if name.endswith(".otf")])
             num_faces_installed = installed_font_faces_for_font(font_name)
             if num_faces_to_be_installed <= num_faces_installed:
-                logger.debug("Font '{0}' already installed".format(font_name))
+                logger.debug("Font '%s' already installed", font_name)
                 continue
             specific_user_otf_fonts_folder = join(user_otf_fonts_folder, rel_font_folder)
             logger.info("Installing font '{0}' to {1}".format(font_name, specific_user_otf_fonts_folder))

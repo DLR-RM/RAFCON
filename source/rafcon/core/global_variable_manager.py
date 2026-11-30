@@ -109,7 +109,7 @@ class GlobalVariableManager(Observable):
             if unlock:
                 self.unlock_variable(key, access_key)
 
-        logger.debug("Global variable '{}' was set to value '{}' with type '{}'".format(key, value, data_type.__name__))
+        logger.debug("Global variable '%s' was set to value '%s' with type '%s'", key, value, data_type.__name__)
 
     def get_variable(self, key, per_reference=None, access_key=None, default=None):
         """Fetches the value of a global variable
@@ -185,7 +185,7 @@ class GlobalVariableManager(Observable):
             else:
                 raise AttributeError("Global variable %s does not exist!" % str(key))
 
-        logger.debug("Global variable %s was deleted!" % str(key))
+        logger.debug("Global variable %s was deleted!", str(key))
 
     @Observable.observed
     def lock_variable(self, key, block=False):
@@ -209,8 +209,8 @@ class GlobalVariableManager(Observable):
                             duration += loop_time
                             if int(duration*10) % 20 == 0:
                                 # while loops informs the user about long locked variables
-                                logger.verbose("Variable '{2}' is locked and thread {0} waits already {1} seconds to "
-                                               "access it.".format(current_thread(), duration, key))
+                                logger.verbose("Variable '%s' is locked and thread %s waits already %s seconds "
+                                               "to access it.", key, current_thread(), duration)
                     access_key = global_variable_id_generator()
                     self.__access_keys[key] = access_key
                     return access_key

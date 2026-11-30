@@ -320,8 +320,8 @@ class ContainerState(State):
                 else:
                     self.final_outcome = Outcome(-2, "preempted")
 
-                logger.debug("{0} of {1} not connected, using default transition to parental {2}".format(
-                    state.final_outcome, state, self.final_outcome))
+                logger.debug("%s of %s not connected, using default transition to parental %s",
+                             state.final_outcome, state, self.final_outcome)
                 return None
 
             # depending on the execution mode pause execution
@@ -1670,11 +1670,11 @@ class ContainerState(State):
                         else:
                             if not self.backward_execution:
                                 logger.debug(
-                                    "Output data with name {0} of state {1} was not found in the scoped data "
-                                    "of state {2}. Thus the state did not write onto this output. "
-                                    "This can mean a state machine design error.".format(
-                                        str(output_name), str(self.states[data_flow.from_state].get_path()),
-                                        self.get_path()))
+                                    "Output data with name %s of state %s was not found in the scoped data "
+                                    "of state %s. Thus the state did not write onto this output. "
+                                    "This can mean a state machine design error.",
+                                    str(output_name), str(self.states[data_flow.from_state].get_path()),
+                                    self.get_path())
             if actual_value_was_written:
                 output_dict[output_name] = actual_value
 

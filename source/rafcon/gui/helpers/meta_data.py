@@ -704,7 +704,7 @@ def meta_data_reference_check(meta):
 
     def diff_print(diff):
         if diff['same_ref']:
-            logger.verbose("same_ref: {0} {1}".format(diff['same_ref'], diff['same_ref_value']))
+            logger.verbose("same_ref: %s %s", diff['same_ref'], diff['same_ref_value'])
             assert False
         for value in diff['value'].values():
             if isinstance(value, dict):
@@ -769,10 +769,10 @@ def check_gaphas_state_meta_data_consistency(state_m, canvas, recursive=True, wi
 
     state_v = canvas.get_view_for_model(state_m)
     if not state_v:
-        logger.verbose("There is no corresponding gaphas view for the state model {}".format(state_m))
+        logger.verbose("There is no corresponding gaphas view for the state model %s", state_m)
         return
     if with_logger_messages:
-        logger.verbose("Check state model {0} and Canvas view {1}".format(state_m, state_v))
+        logger.verbose("Check state model %s and Canvas view %s", state_m, state_v)
 
     meta_rel_pos = state_m.get_meta_data_editor()["rel_pos"]
     meta_size = state_m.get_meta_data_editor()["size"]
@@ -805,7 +805,7 @@ def check_gaphas_state_machine_meta_data_consistency(state_machine_m, with_logge
     state_machines_ctrl = rafcon.gui.singleton.main_window_controller.get_controller("state_machines_editor_ctrl")
     sm_gaphas_ctrl = state_machines_ctrl.get_controller(sm_id)
     if sm_gaphas_ctrl is None or sm_gaphas_ctrl.canvas is None:
-        logger.verbose("Wait for gaphas.canvas of state machine {0}.".format(sm_id))
+        logger.verbose("Wait for gaphas.canvas of state machine %s.", sm_id)
         return
 
     check_gaphas_state_meta_data_consistency(state_machine_m.root_state, sm_gaphas_ctrl.canvas, True, with_logger_messages)

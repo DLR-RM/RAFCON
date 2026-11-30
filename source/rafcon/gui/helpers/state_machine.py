@@ -535,11 +535,11 @@ def save_state_machine(delete_old_state_machine=False, recent_opened_notificatio
             response_id = dialog.run()
             state = dirty_source_editor_ctrl.model.state
             if response_id == 1:  # Apply changes
-                logger.debug("Applying source code changes of state '{}'".format(state.name))
+                logger.debug("Applying source code changes of state '%s'", state.name)
                 dirty_source_editor_ctrl.apply_clicked(None)
 
             elif response_id == 2:  # Ignore changes
-                logger.debug("Ignoring source code changes of state '{}'".format(state.name))
+                logger.debug("Ignoring source code changes of state '%s'", state.name)
             else:
                 logger.warning("Response id: {} is not considered".format(response_id))
                 return False
@@ -551,7 +551,7 @@ def save_state_machine(delete_old_state_machine=False, recent_opened_notificatio
             return False
         return True
 
-    logger.debug("Saving state machine to {0}".format(save_path))
+    logger.debug("Saving state machine to %s", save_path)
 
     state_machine_m = state_machine_manager_model.get_selected_state_machine_model()
     sm_path = state_machine_m.state_machine.file_system_path
@@ -1109,7 +1109,7 @@ def selected_state_toggle_is_start_state():
         try:
             if not selected_state_m.is_start:
                 selected_state_m.parent.state.start_state_id = selected_state_m.state.state_id
-                logger.debug("New start state '{0}'".format(selected_state_m.state.name))
+                logger.debug("New start state '%s'", selected_state_m.state.name)
             else:
                 selected_state_m.parent.state.start_state_id = None
                 logger.debug("Start state unset, no start state defined")
@@ -1307,9 +1307,8 @@ def change_state_type_with_error_handling_and_logger_messages(state_m, target_cl
         logger.warning("Change state type is not performed because target state is inside of a library state.")
         return
     if not isinstance(state_m.state, target_class):
-        logger.debug("Change type of State '{0}' from {1} to {2}".format(state_m.state.name,
-                                                                         type(state_m.state).__name__,
-                                                                         target_class.__name__))
+        logger.debug("Change type of State '%s' from %s to %s",
+                     state_m.state.name, type(state_m.state).__name__, target_class.__name__)
         try:
             state_machine_m = rafcon.gui.singleton.state_machine_manager_model.get_state_machine_model(state_m)
             state_machine_m.selection.remove(state_m)
@@ -1403,7 +1402,7 @@ def group_selected_states_and_scoped_variables():
             parent_list.append(sv_m.scoped_variable.parent)
         if not len(set(parent_list)) == 1:
             raise AttributeError("All elements that should be grouped have to have one direct parent state.")
-        logger.debug("Group selected states: {0} scoped variables: {1}".format(selected_states, selected_scoped_vars))
+        logger.debug("Group selected states: %s scoped variables: %s", selected_states, selected_scoped_vars)
         # TODO remove un-select workaround (used to avoid wrong selections in gaphas and inconsistent selection)
         sm_m.selection.clear()
         group_state = gui_helper_state.group_states_and_scoped_variables(selected_states, selected_scoped_vars)

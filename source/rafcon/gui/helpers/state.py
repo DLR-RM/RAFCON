@@ -394,7 +394,7 @@ def change_state_type(state_m, target_class):
             if state_element_m.core_element:
                 state_element_m.core_element.destroy(recursive=True)
             else:
-                logger.verbose("Multiple calls of destroy {0}".format(state_element_m))
+                logger.verbose("Multiple calls of destroy %s", state_element_m)
         state_element_m.prepare_destruction()
 
     old_state_m.action_signal.emit(ActionSignalMsg(action=action_type, origin='model',
@@ -438,8 +438,8 @@ def prepare_state_m_for_insert_as(state_m_to_insert, previous_state_size):
                 factor = (min(*factor), min(*factor))
                 gui_helper_meta_data.resize_state_meta(state_m_to_insert, factor)
             else:
-                logger.debug("For insert as template of {0} no resize of state meta data is performed because "
-                             "the meta data has empty fields.".format(state_m_to_insert))
+                logger.debug("For insert as template of %s no resize of state meta data is performed because "
+                             "the meta data has empty fields.", state_m_to_insert)
 
         # library state is not resize because its ports became resized indirectly -> see was resized flag
         elif not isinstance(state_m_to_insert, LibraryStateModel):

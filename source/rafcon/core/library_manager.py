@@ -122,8 +122,7 @@ class LibraryManager(Observable):
         for library_root_key, library_root_path in library_paths_config.items():
             library_root_path = self._clean_path(library_root_path)
             if os.path.exists(library_root_path):
-                logger.debug("Adding library root key '{0}' from path '{1}'".format(
-                    library_root_key, library_root_path))
+                logger.debug("Adding library root key '%s' from path '%s'", library_root_key, library_root_path)
                 self._load_libraries_from_root_path(library_root_key, library_root_path)
                 valid_library_paths_found = True
             else:
@@ -149,8 +148,7 @@ class LibraryManager(Observable):
             for library_root_key, library_root_path in default_library_paths.items():
                 library_root_path = self._clean_path(library_root_path)
                 if os.path.exists(library_root_path):
-                    logger.debug("Adding library root key '{0}' from path '{1}'".format(
-                        library_root_key, library_root_path))
+                    logger.debug("Adding library root key '%s' from path '%s'", library_root_key, library_root_path)
                     self._load_libraries_from_root_path(library_root_key, library_root_path)
                 else:
                     logger.warning("Default library path for root key '{}' does not exist: {}".format(
@@ -177,7 +175,7 @@ class LibraryManager(Observable):
                     self._load_libraries_from_root_path(library_root_key, library_root_path)
             else:
                 self._load_libraries_from_root_path(library_root_key, library_root_path)
-            logger.debug("Adding library '{1}' from {0}".format(library_root_path, library_root_key))
+            logger.debug("Adding library '%s' from %s", library_root_key, library_root_path)
 
         self._libraries = OrderedDict(sorted(self._libraries.items()))
         logger.debug("Initialization of LibraryManager done")
@@ -309,10 +307,10 @@ class LibraryManager(Observable):
             # only show debug message if a state is automatically replaced by the appropriate library state
             # chosen by the user before
             if not self._replaced_libraries[original_path_and_name][2]:
-                logger.debug("The library with library_path \"{0}\" and name \"{1}\" "
+                logger.debug("The library with library_path \"%s\" and name \"%s\" "
                              "is automatically replaced by the library "
-                             "with file system library_os_path \"{2}\" and library_path \"{3}\""
-                             "".format(library_path, library_name, new_library_os_path, new_library_path))
+                             "with file system library_os_path \"%s\" and library_path \"%s\""
+                             "", library_path, library_name, new_library_os_path, new_library_path)
             return new_library_os_path, new_library_path, library_name
 
         # a boolean to indicate if a state was regularly found or by the help of the user

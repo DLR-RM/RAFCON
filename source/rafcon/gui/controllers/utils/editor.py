@@ -76,7 +76,7 @@ class EditorController(ExtendedController):
             return
         buffer = self.view.textview.get_buffer()
         if react_to_event(self.view, self.view.textview, event) and hasattr(buffer, 'can_undo') and buffer.can_undo():
-            logger.debug('Run undo on {}'.format(self.__class__.__name__))
+            logger.debug('Run undo on %s', self.__class__.__name__)
             return buffer.undo()
         return True
 
@@ -85,16 +85,16 @@ class EditorController(ExtendedController):
             return
         buffer = self.view.textview.get_buffer()
         if react_to_event(self.view, self.view.textview, event) and hasattr(buffer, 'can_redo') and buffer.can_redo():
-            logger.debug('Run redo on {}'.format(self.__class__.__name__))
+            logger.debug('Run redo on %s', self.__class__.__name__)
             return buffer.redo()
         return True
 
     def _apply(self, *event, **kwargs):
 
         if react_to_event(self.view, self.view.textview, event):
-            logger.debug("Apply short-cut pressed {}".format(self.__class__.__name__))
+            logger.debug("Apply short-cut pressed %s", self.__class__.__name__)
             if self.source_text == self.view.get_text():
-                logger.debug("Nothing to apply {}".format(self.__class__.__name__))
+                logger.debug("Nothing to apply %s", self.__class__.__name__)
             else:
                 self.apply_clicked(None)
             return True
