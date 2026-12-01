@@ -75,7 +75,7 @@ def install_fonts(restart=False):
                 logger.debug("Font '%s' already installed", font_name)
                 continue
             specific_user_otf_fonts_folder = join(user_otf_fonts_folder, rel_font_folder)
-            logger.info("Installing font '{0}' to {1}".format(font_name, specific_user_otf_fonts_folder))
+            logger.info("Installing font '%s' to %s", font_name, specific_user_otf_fonts_folder)
             copy_tree(fonts_folder, specific_user_otf_fonts_folder, update=1)
             font_installed = True
     except IOError as e:
@@ -104,13 +104,13 @@ def install_locally_required_files():
 
     for folder in ["gtksourceview-3.0", "icons"]:
         try:
-            logger.info("Copying '{}' files...".format(folder))
+            logger.info("Copying '%s' files...", folder)
             copy_tree(join(source_share_folder, folder), join(resources.xdg_user_data_folder, folder), update=1)
         except IOError as e:
             logger.error("Could not copy '{}' files: {}".format(folder, str(e)))
 
     try:
-        logger.info("Copying custom design files '{}' files...".format(folder))
+        logger.info("Copying custom design files '%s' files...", folder)
         copy_tree(global_design_config.get_config_value("SOURCE_VIEW_FOLDER"),
                   join(resources.xdg_user_data_folder, "gtksourceview-3.0"), update=1)
         copy_tree(global_design_config.get_config_value("ICONS_FOLDER"),

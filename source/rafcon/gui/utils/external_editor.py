@@ -75,7 +75,7 @@ class AbstractExternalEditor(object):
         file_system_path = self.model.state.file_system_path
         if file_system_path is None:
             file_system_path = self.model.state.get_temp_file_system_path()
-            logger.info("External source editor uses temporary storage path {0}.".format(file_system_path))
+            logger.info("External source editor uses temporary storage path %s.", file_system_path)
 
         def set_editor_lock_inline(lock):
             if lock:

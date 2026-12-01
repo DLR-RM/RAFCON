@@ -236,7 +236,7 @@ class StateOverviewController(ExtendedController):
                 self.model.state.name = new_name
                 logger.debug("State '%s' changed name to '%s'", self.model.state.name, new_name)
             except (TypeError, ValueError) as e:
-                logger.warning("Could not change state name: {0}".format(e))
+                logger.warning("Could not change state name: %s", e)
             self.view['entry_name'].set_text(self.model.state.name)
 
     def change_type(self, widget, model=None, info=None):

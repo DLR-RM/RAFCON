@@ -100,7 +100,7 @@ class HierarchyState(ContainerState):
                 if self.child_state and singleton.state_machine_execution_engine.breakpoint_manager.should_pause(
                         self.child_state
                 ):
-                    logger.info(f"Breakpoint hit: {self.child_state.name}")
+                    logger.info("Breakpoint hit: %s", self.child_state.name)
                     if self.last_child:
                         self.last_child.state_execution_status = StateExecutionStatus.WAIT_FOR_NEXT_STATE
                     singleton.state_machine_execution_engine.pause()

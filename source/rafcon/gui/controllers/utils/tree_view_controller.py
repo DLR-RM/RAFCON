@@ -443,8 +443,8 @@ class ListViewController(AbstractTreeViewController):
             try:
                 self.remove_core_elements(models)
             except AttributeError as e:
-                self._logger.warning("The respective core element of {1}.list_store couldn't be removed. -> {0}"
-                                  "".format(e, self.__class__.__name__))
+                self._logger.warning("The respective core element of %s.list_store couldn't be removed. -> %s",
+                                     self.__class__.__name__, e)
             if len(self.list_store) > 0:
                 self.tree_view.set_cursor(min(old_path[0], len(self.list_store) - 1))
             return True
@@ -710,7 +710,7 @@ class TreeViewController(AbstractTreeViewController):
                     child_iter = self.tree_store.iter_nth_child(row_iter, n)
                     iter_all_children(child_iter, function, function_args)
             else:
-                self._logger.warning("Iter has to be TreeIter -> handed argument is: {0}".format(row_iter))
+                self._logger.warning("Iter has to be TreeIter -> handed argument is: %s", row_iter)
 
         # iter on root level of tree
         next_iter = self.tree_store.get_iter_first()
@@ -746,8 +746,8 @@ class TreeViewController(AbstractTreeViewController):
         selected_model_list = list(reduce_to_parent_states(set(selected_model_list)))
         if not ((all([model in selected_model_list for model in sm_selected_model_list]) or not sm_check) and
                 (all([model in sm_selected_model_list for model in selected_model_list]) or not tree_check)):
-            self._logger.warning("Elements of sm and tree selection are not identical: \ntree: {0}\nsm:   {1}"
-                                 "".format(selected_model_list, sm_selected_model_list))
+            self._logger.warning("Elements of sm and tree selection are not identical: \ntree: %s\nsm:   %s"
+                                 "", selected_model_list, sm_selected_model_list)
             return False
         return True
 
@@ -801,7 +801,7 @@ class TreeViewController(AbstractTreeViewController):
             else:
                 self.tree_view.get_selection().select_path(path)
         else:
-            self._logger.warning("Path not valid: {0} (by_cursor {1})".format(str(core_element_id), str(by_cursor)))
+            self._logger.warning("Path not valid: %s (by_cursor %s)", str(core_element_id), str(by_cursor))
 
     def tree_view_keypress_callback(self, widget, event):
         """Tab back and forward tab-key motion in list widget and the scrollbar motion to follow key cursor motions

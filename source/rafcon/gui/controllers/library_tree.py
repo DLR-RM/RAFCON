@@ -24,7 +24,6 @@ from gi.repository import GObject
 from gi.repository import Gtk
 from gi.repository import Gdk
 import logging
-import logging
 import os
 from functools import partial
 
@@ -370,7 +369,7 @@ class LibraryTreeController(ExtendedController):
         library_root_key = path_elements[-1]  # the file/folder name is the mounting key
         library_root_path = os.path.sep.join(path_elements[:-1])
 
-        logger.info("Add new library root '{0}: {1}' to config.".format(library_root_key, library_root_path))
+        logger.info("Add new library root '%s: %s' to config.", library_root_key, library_root_path)
         library_paths = global_config.get_config_value('LIBRARY_PATHS')
         library_paths[library_root_key] = library_root_path
         global_config.save_configuration()
@@ -381,7 +380,7 @@ class LibraryTreeController(ExtendedController):
 
         import rafcon.gui.helpers.state_machine as gui_helper_state_machine
         menu_item_text = self.get_menu_item_text(menu_item)
-        logger.info("Rename item '{0}' pressed.".format(menu_item_text))
+        logger.info("Rename item '%s' pressed.", menu_item_text)
         model, path = self.view.get_selection().get_selected()
         if path:
             tree_m_row = self.filter[path]
@@ -426,7 +425,7 @@ class LibraryTreeController(ExtendedController):
 
         menu_item_text = self.get_menu_item_text(menu_item)
 
-        logger.info("Delete item '{0}' pressed.".format(menu_item_text))
+        logger.info("Delete item '%s' pressed.", menu_item_text)
         model, path = self.view.get_selection().get_selected()
         if path:
             # Second confirmation to delete library
@@ -458,7 +457,7 @@ class LibraryTreeController(ExtendedController):
             dialog.destroy()
             if response_id == 1:
                 if "root" in menu_item_text:
-                    logger.info("Remove library root key '{0}' from config.".format(item_key))
+                    logger.info("Remove library root key '%s' from config.", item_key)
                     from rafcon.gui.singleton import global_config
                     library_paths = global_config.get_config_value('LIBRARY_PATHS')
                     del library_paths[tree_m_row[self.LIB_KEY_STORAGE_ID]]
@@ -477,7 +476,7 @@ class LibraryTreeController(ExtendedController):
             elif response_id in [2, -4]:
                 pass
             else:
-                logger.warning("Response id: {} is not considered".format(response_id))
+                logger.warning("Response id: %s is not considered", response_id)
 
             return True
         return False

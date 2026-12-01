@@ -95,8 +95,8 @@ class LibraryState(State):
             self.library_path = new_library_path
             # TODO this should trigger the marked_dirty of the state machine to become true
             logger.info("Changing information about location of library")
-            logger.info("Old library name '{0}' was located at {1}".format(library_name, library_path))
-            logger.info("New library name '{0}' is located at {1}".format(new_library_name, new_library_path))
+            logger.info("Old library name '%s' was located at %s", library_name, library_path)
+            logger.info("New library name '%s' is located at %s", new_library_name, new_library_path)
 
         lib_version, state_copy = library_manager.get_library_state_copy_instance(self.lib_os_path)
         if not str(lib_version) == version and not str(lib_version) == "None":

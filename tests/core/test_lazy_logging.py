@@ -1,3 +1,12 @@
+# Copyright (C) 2014-2026 DLR
+#
+# All rights reserved. This program and the accompanying materials are made
+# available under the terms of the Eclipse Public License v1.0 which
+# accompanies this distribution, and is available at
+# http://www.eclipse.org/legal/epl-v10.html
+#
+# Code creation and review were performed with the assistance of generative AI.
+
 import logging
 
 from rafcon.core.global_variable_manager import GlobalVariableManager

@@ -165,5 +165,5 @@ if __name__ == '__main__':
     gui_config_path = None if len(sys.argv) < 5 else sys.argv[4]
     folder_to_convert = sys.argv[2]
     target_path = None if len(sys.argv) < 4 else sys.argv[3]
-    logger.info("folder to convert: " + folder_to_convert)
+    logger.info("folder to convert: %s", folder_to_convert)
     convert_libraries_in_path(config_path, folder_to_convert, target_path, gui_config_path)

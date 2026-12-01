@@ -96,7 +96,7 @@ def open_state_machine(path=None, recent_opened_notification=False):
         load_path = path
 
     if state_machine_manager.is_state_machine_open(load_path):
-        logger.info("State machine already open. Select state machine instance from path {0}.".format(load_path))
+        logger.info("State machine already open. Select state machine instance from path %s.", load_path)
         sm = state_machine_manager.get_open_state_machine_of_file_system_path(load_path)
         gui_helper_state.gui_singletons.state_machine_manager_model.selected_state_machine_id = sm.state_machine_id
         return state_machine_manager.get_open_state_machine_of_file_system_path(load_path)
@@ -111,7 +111,7 @@ def open_state_machine(path=None, recent_opened_notification=False):
             global_runtime_config.update_recently_opened_state_machines_with(state_machine)
         duration = time.time() - start_time
         stat = state_machine.root_state.get_states_statistics(0)
-        logger.info("It took {0:.2}s to load {1} states with {2} hierarchy levels.".format(duration, stat[0], stat[1]))
+        logger.info("It took %.2gs to load %s states with %s hierarchy levels.", duration, stat[0], stat[1])
     except Exception:
         logger.exception('Error while trying to open state machine')
 
@@ -135,7 +135,7 @@ def open_library_state_separately():
                                                                                      state_m.state.library_name)
             state_machine = open_state_machine(path)
             if state_machine is None:
-                logger.warning('Library state {0} could not be open separately'.format(state_m.state))
+                logger.warning('Library state %s could not be open separately', state_m.state)
         except Exception:
             logger.exception('Library state {0} could not be open separately'.format(state_m.state))
 
@@ -541,7 +541,7 @@ def save_state_machine(delete_old_state_machine=False, recent_opened_notificatio
             elif response_id == 2:  # Ignore changes
                 logger.debug("Ignoring source code changes of state '%s'", state.name)
             else:
-                logger.warning("Response id: {} is not considered".format(response_id))
+                logger.warning("Response id: %s is not considered", response_id)
                 return False
             dialog.destroy()
 
@@ -984,7 +984,7 @@ def delete_core_element_of_model(model, raise_exceptions=False, recursive=True, 
     :return: True if successful, False else
     """
     if isinstance(model, AbstractStateModel) and model.state.is_root_state:
-        logger.warning("Deletion is not allowed. {0} is root state of state machine.".format(model.core_element))
+        logger.warning("Deletion is not allowed. %s is root state of state machine.", model.core_element)
         return False
     state_m = model.parent
     if state_m is None:
@@ -994,7 +994,7 @@ def delete_core_element_of_model(model, raise_exceptions=False, recursive=True, 
         logger.error(msg)
         return False
     if is_selection_inside_of_library_state(selected_elements=[model]):
-        logger.warning("Deletion is not allowed. Element {0} is inside of a library.".format(model.core_element))
+        logger.warning("Deletion is not allowed. Element %s is inside of a library.", model.core_element)
         return False
     assert isinstance(state_m, StateModel)
 
@@ -1114,7 +1114,7 @@ def selected_state_toggle_is_start_state():
                 selected_state_m.parent.state.start_state_id = None
                 logger.debug("Start state unset, no start state defined")
         except ValueError as e:
-            logger.warning("Could no change start state: {0}".format(e))
+            logger.warning("Could no change start state: %s", e)
         return True
     else:
         logger.warning("To toggle the is start state flag you have to select exact on state.")
@@ -1151,8 +1151,8 @@ def add_new_state(state_machine_m, state_type, target_position=None):
             rel_pos_to_state = graphical_editor2item(state_m, target_position)
         return gui_helper_state.add_state(state_m, state_type, rel_pos_to_state)
     else:
-        logger.warning("Add new state is not performed because target state indication has to be a {1} not {0}"
-                       "".format(state_m.__class__.__name__, StateModel.__name__))
+        logger.warning("Add new state is not performed because target state indication has to be a %s not %s",
+                       StateModel.__name__, state_m.__class__.__name__)
 
     # TODO this code can not be reached -> recover again? -> e.g. feature select transition add's state to parent
     if isinstance(state_m, (TransitionModel, DataFlowModel)) or \
@@ -1184,7 +1184,7 @@ def insert_state_into_selected_state(state, as_template=False):
     smm_m = rafcon.gui.singleton.state_machine_manager_model
 
     if not isinstance(state, State):
-        logger.warning("A state is needed to be insert not {0}".format(state))
+        logger.warning("A state is needed to be insert not %s", state)
         return False
 
     if not smm_m.selected_state_machine_id:
@@ -1227,8 +1227,8 @@ def add_data_port_to_selected_states(data_port_type, data_type=None, selected_st
         logger.warning("The data port couldn't be added because target state is inside of a library state.")
         return
     if all([isinstance(state_m.state, LibraryState) for state_m in selected_states]):
-        logger.warning("The data port couldn't be added to state of type {0}"
-                       "".format(LibraryState.__name__))
+        logger.warning("The data port couldn't be added to state of type %s"
+                       "", LibraryState.__name__)
         return
     ids = {}
     for state_m in selected_states:
@@ -1240,14 +1240,14 @@ def add_data_port_to_selected_states(data_port_type, data_type=None, selected_st
                 state_m.state.add_input_data_port(name=name, data_type=data_type, data_port_id=data_port_id)
                 ids[state_m.state] = data_port_id
             except ValueError as e:
-                logger.warning("The input data port couldn't be added: {0}".format(e))
+                logger.warning("The input data port couldn't be added: %s", e)
         elif data_port_type == 'OUTPUT':
             name = 'output_' + str(data_port_id)
             try:
                 state_m.state.add_output_data_port(name=name, data_type=data_type, data_port_id=data_port_id)
                 ids[state_m.state] = data_port_id
             except ValueError as e:
-                logger.warning("The output data port couldn't be added: {0}".format(e))
+                logger.warning("The output data port couldn't be added: %s", e)
         else:
             return
     return ids
@@ -1261,9 +1261,9 @@ def add_scoped_variable_to_selected_states(data_type=None, selected_states=None)
         logger.warning("The scoped variable couldn't be added because target state is inside of a library state.")
         return
     if all([not isinstance(state_m.state, ContainerState) for state_m in selected_states]):
-        logger.warning("The scoped variable couldn't be added to state of type {0}"
-                    "".format([state_m.state.__class__.__name__
-                               for state_m in selected_states if not isinstance(state_m.state, ContainerState)]))
+        logger.warning("The scoped variable couldn't be added to state of type %s"
+                    "", [state_m.state.__class__.__name__
+                               for state_m in selected_states if not isinstance(state_m.state, ContainerState)])
         return
     ids = {}
     for state_m in selected_states:
@@ -1274,7 +1274,7 @@ def add_scoped_variable_to_selected_states(data_type=None, selected_states=None)
                 state_m.state.add_scoped_variable("scoped_{0}".format(data_port_id), data_type, 0)
                 ids[state_m.state] = data_port_id
             except ValueError as e:
-                logger.warning("The scoped variable couldn't be added: {0}".format(e))
+                logger.warning("The scoped variable couldn't be added: %s", e)
 
     return ids
 
@@ -1286,8 +1286,8 @@ def add_outcome_to_selected_states(selected_states=None):
         logger.warning("The outcome couldn't be added because target state is inside of a library state.")
         return
     if all([isinstance(state_m.state, LibraryState) for state_m in selected_states]):
-        logger.warning("The outcome couldn't be added to state of type {0}"
-                       "".format(LibraryState.__name__))
+        logger.warning("The outcome couldn't be added to state of type %s"
+                       "", LibraryState.__name__)
         return
     ids = {}
     for state_m in selected_states:
@@ -1298,7 +1298,7 @@ def add_outcome_to_selected_states(selected_states=None):
             state_m.state.add_outcome(name=name, outcome_id=outcome_id)
             ids[state_m.state] = outcome_id
         except ValueError as e:
-            logger.warning("The outcome couldn't be added: {0}".format(e))
+            logger.warning("The outcome couldn't be added: %s", e)
     return ids
 
 
@@ -1317,8 +1317,8 @@ def change_state_type_with_error_handling_and_logger_messages(state_m, target_cl
         except Exception as e:
             logger.exception("An error occurred while changing the state type")
     else:
-        logger.info("State type of State '{0}' will not change because target_class: {1} == state_class: {2}"
-                    "".format(state_m.state.name, type(state_m.state).__name__, target_class.__name__))
+        logger.info("State type of State '%s' will not change because target_class: %s == state_class: %s"
+                    "", state_m.state.name, type(state_m.state).__name__, target_class.__name__)
 
 
 def substitute_selected_state_and_use_choice_dialog():

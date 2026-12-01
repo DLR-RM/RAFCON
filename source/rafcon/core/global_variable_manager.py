@@ -215,7 +215,7 @@ class GlobalVariableManager(Observable):
                     self.__access_keys[key] = access_key
                     return access_key
                 else:
-                    logger.warning("Global variable {} already locked".format(str(key)))
+                    logger.warning("Global variable %s already locked", str(key))
                     return False
             else:
                 logger.error("Global variable key {} does not exist".format(str(key)))

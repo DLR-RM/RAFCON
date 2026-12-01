@@ -60,7 +60,7 @@ def get_state_model_class_for_state(state):
     elif isinstance(state, State):
         return StateModel
     else:
-        logger.warning("There is not model for state of type {0} {1}".format(type(state), state))
+        logger.warning("There is not model for state of type %s %s", type(state), state)
         return None
 
 

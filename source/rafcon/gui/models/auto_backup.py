@@ -12,7 +12,6 @@
 # Sebastian Brunner <sebastian.brunner@dlr.de>
 
 import logging
-import logging
 import os
 import time
 import threading
@@ -120,7 +119,7 @@ def recover_state_machine_from_backup(sm_path, pid=None, full_path_dirty_lock=No
     # check if already open -> # TODO in future backups has to be integrated better to avoid this
     if last_save_file_system_path is not None \
             and core_singletons.state_machine_manager.is_state_machine_open(last_save_file_system_path):
-        logger.info("Backup state machine is already open by other feature {0}".format(auto_backup_meta))
+        logger.info("Backup state machine is already open by other feature %s", auto_backup_meta)
         move_dirty_lock_file(full_path_dirty_lock, sm_path)
         return
 
@@ -201,7 +200,7 @@ def check_for_crashed_rafcon_instances():
             rafcon_instance_path_to_check = os.path.join(MY_RAFCON_TEMP_PATH, folder)
             if os.path.isdir(rafcon_instance_path_to_check) and 'lock' in os.listdir(rafcon_instance_path_to_check):
                 logger.info("There is tmp-data of a crashed/killed or badly closed state-machines of a RAFCON instance "
-                            "in path: {}".format(rafcon_instance_path_to_check))
+                            "in path: %s", rafcon_instance_path_to_check)
                 restorable_sm.append((None, folder, None, None, None))
 
             runtime_backup_path_of_rafcon_instance = os.path.join(MY_RAFCON_TEMP_PATH, folder, 'runtime_backup')
@@ -217,8 +216,8 @@ def check_for_crashed_rafcon_instances():
                                 modification_time = time.ctime(os.path.getmtime(os.path.join(MY_RAFCON_TEMP_PATH, folder)))
                                 restorable_sm.append((path, folder, elem, modification_time, full_path))
                             else:
-                                logger.warning("dirty_lock file without consistent state machine path '{}'!"
-                                               "".format(full_path))
+                                logger.warning("dirty_lock file without consistent state machine path '%s'!"
+                                               "", full_path)
                                 os.remove(full_path)
 
     if restorable_sm and any([path is not None for path, pid, lock_file, m_time, full_path_dirty_lock in restorable_sm]):

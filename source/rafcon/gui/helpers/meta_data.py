@@ -111,8 +111,8 @@ def generate_default_state_meta_data(parent_state_m, canvas=None, num_child_stat
     if canvas is not None:
         parent_state_v = canvas.get_view_for_model(parent_state_m)
         if not (parent_state_v.width, parent_state_v.height) == parent_size:
-            logger.warning("Size meta data of model {0} is different to gaphas {1}"
-                           "".format((parent_state_v.width, parent_state_v.height), parent_size))
+            logger.warning("Size meta data of model %s is different to gaphas %s"
+                           "", (parent_state_v.width, parent_state_v.height), parent_size)
 
     # Calculate default positions for the child states
     # Make the inset from the top left corner
@@ -368,7 +368,7 @@ def scale_library_ports_meta_data(state_m, gaphas_editor=True):
         resize_state_port_meta(state_m, factor, True)
         state_m.meta_data_was_scaled = True
     else:
-        logger.info("Skip resize of library ports meta data {0}".format(state_m))
+        logger.info("Skip resize of library ports meta data %s", state_m)
 
 
 def scale_library_content(library_state_m, gaphas_editor=True):
@@ -418,7 +418,7 @@ def scale_library_content(library_state_m, gaphas_editor=True):
     resize_factor = 1.0
     try:
         if not models_dict['states'] and (not models_dict['scoped_variables'] or gaphas_editor):
-            logger.info("Skip scaling for empty root state {0}.".format(library_state_m.state))
+            logger.info("Skip scaling for empty root state %s.", library_state_m.state)
         else:
             resize_factor = scale_meta_data_according_state(models_dict, fill_up=True)
     except:
@@ -727,7 +727,7 @@ def get_closest_sibling_state(state_m, from_logical_port=None):
     :return: distance, StateModel of closest state
     """
     if not state_m.parent:
-        logger.warning("A state can not have a closest sibling state if it has not parent as {0}".format(state_m))
+        logger.warning("A state can not have a closest sibling state if it has not parent as %s", state_m)
         return
 
     margin = cal_margin(state_m.parent.get_meta_data_editor()['size'])

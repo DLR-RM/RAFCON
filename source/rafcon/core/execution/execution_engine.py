@@ -117,15 +117,15 @@ class ExecutionEngine(Observable):
                 self.state_machine_manager.get_active_state_machine().root_state.recursively_resume_states()
                 if isinstance(state_machine_id, int) and \
                         state_machine_id != self.state_machine_manager.get_active_state_machine().state_machine_id:
-                    logger.info("Resumed state machine with id {0} but start of state machine id {1} was requested."
-                                "".format(self.state_machine_manager.get_active_state_machine().state_machine_id,
-                                          state_machine_id))
+                    logger.info("Resumed state machine with id %s but start of state machine id %s was requested."
+                                "", self.state_machine_manager.get_active_state_machine().state_machine_id,
+                                state_machine_id)
             self.set_execution_mode(StateMachineExecutionStatus.STARTED)
         else:
             # do not start another state machine before the old one did not finish its execution
             if self.state_machine_running:
                 logger.warning("An old state machine is still running! Make sure that it terminates,"
-                               " before you can start another state machine! {0}".format(self))
+                               " before you can start another state machine! %s", self)
                 return
 
             logger.debug("Start execution engine ...")
@@ -345,7 +345,7 @@ class ExecutionEngine(Observable):
         state_names.insert(0, state.name)
 
         human_readable_path = "/".join(state_names)
-        logger.info('Replaying execution from "{0}"'.format(human_readable_path))
+        logger.info('Replaying execution from "%s"', human_readable_path)
         logger.debug('Replay state path (IDs): %s', history_item.path)
 
         # Find the state that executed just before the selected state by walking back in history
@@ -687,8 +687,8 @@ class ExecutionEngine(Observable):
                     state.script.compile_module()
                 except ImportError as e:
                     logger.info(
-                        "The script of the state '{}' (id {}) uses a module that is not available: {}".format(
-                            state.name, state.state_id, str(e)))
+                        "The script of the state '%s' (id %s) uses a module that is not available: %s",
+                        state.name, state.state_id, str(e))
                 except Exception as e:
                     logger.error("The script of the state '{}' (id {}) contains a {}: {}".format(
                         state.name, state.state_id, e.__class__.__name__, str(e)))

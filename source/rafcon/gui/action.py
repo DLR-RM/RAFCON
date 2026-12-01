@@ -259,10 +259,9 @@ def check_state_model_for_is_start_state(state_model):
                 and not state_model.state.parent.get_start_state().state_id == state_model.state.state_id:
             if not (isinstance(state_model.parent.state, BarrierConcurrencyState) or
                     isinstance(state_model.parent.state, PreemptiveConcurrencyState)):
-                logger.warning("start_state_id of {0} is not consistent with is_start_state in state-model of {1} "
-                               "{2}!={3}".format(state_model.parent.state, state_model.state,
-                                                 state_model.state.parent.get_start_state().state_id,
-                                                 state_model.state.state_id))
+                logger.warning("start_state_id of %s is not consistent with is_start_state in state-model of %s "
+                               "%s!=%s", state_model.parent.state, state_model.state,
+                               state_model.state.parent.get_start_state().state_id, state_model.state.state_id)
 
 
 def insert_state_meta_data(meta_dict, state_model, with_verbose=False, level=None):
@@ -314,7 +313,7 @@ def insert_state_meta_data(meta_dict, state_model, with_verbose=False, level=Non
                     pass
             else:
                 if not UNIQUE_DECIDER_STATE_ID == state_m.state.state_id:
-                    logger.warning("no meta data for STATE: '{0}' in storage".format(state_m.state.state_id))
+                    logger.warning("no meta data for STATE: '%s' in storage", state_m.state.state_id)
 
             if with_verbose:
                 logger.verbose("FINISHED META for STATE: %s", state_m.state.state_id)
@@ -370,7 +369,7 @@ class CoreObjectIdentifier(object):
 
     def __init__(self, core_obj_or_cls):
         if not(type(core_obj_or_cls) in core_object_list or core_obj_or_cls in core_object_list):
-            logger.warning("\n{0}\n{1}\n{2}".format(core_obj_or_cls, type(core_obj_or_cls), core_object_list))
+            logger.warning("\n%s\n%s\n%s", core_obj_or_cls, type(core_obj_or_cls), core_object_list)
         assert type(core_obj_or_cls) in core_object_list or core_obj_or_cls in core_object_list
 
         if type(core_obj_or_cls) in core_object_list:
@@ -388,11 +387,12 @@ class CoreObjectIdentifier(object):
                 if isinstance(core_obj_or_cls.parent, State):
                     self._path = core_obj_or_cls.parent.get_path()
                     if core_obj_or_cls.parent.get_state_machine() is None:
-                        logger.warning('state has no state machine -> {0} {1}'.format(core_obj_or_cls.parent.name, core_obj_or_cls.parent.get_path()))
+                        logger.warning('state has no state machine -> %s %s',
+                                       core_obj_or_cls.parent.name, core_obj_or_cls.parent.get_path())
                     else:
                         self._sm_id = core_obj_or_cls.parent.get_state_machine().state_machine_id
                 else:
-                    logger.warning("identifier of core object {0} without parent is mostly useless".format(self._type))
+                    logger.warning("identifier of core object %s without parent is mostly useless", self._type)
 
             if self._type in ['InputDataPort', 'OutputDataPort', 'ScopedVariable']:
                 self._id = core_obj_or_cls.data_port_id
@@ -572,7 +572,7 @@ class Action(ModelMT, AbstractAction):
     def compare_models(self, previous_model, actual_model):
         if previous_model is not actual_model:
             logger.warning("The model of the state changes is performed on should not be another one, afterwards. "
-                           "\n{0}\n{1}".format(previous_model, actual_model))
+                           "\n%s\n%s", previous_model, actual_model)
 
     def update_state_from_image(self, state, state_image):
         assert state.get_path() == state_image.state_path
@@ -596,7 +596,7 @@ class Action(ModelMT, AbstractAction):
         msg = info['arg']
         if msg.action == 'change_state_type' and msg.after:
             new_state_m = msg.affected_models[-1]
-            logger.info("action state-type-change action-signal hook for root {}".format(new_state_m))
+            logger.info("action state-type-change action-signal hook for root %s", new_state_m)
             state_image = self.state_image_for_state_type_change_signal_hook
             root_state_image = create_state_from_image(state_image)
 
@@ -711,7 +711,7 @@ class Action(ModelMT, AbstractAction):
             sv = core_obj
             state.add_scoped_variable(sv.name, sv.data_type, sv.default_value, sv.data_port_id)
         else:
-            logger.warning("Type: {0} is no valid core object that can be added.".format(type(core_obj)))
+            logger.warning("Type: %s is no valid core object that can be added.", type(core_obj))
 
     @staticmethod
     def remove_core_object_from_state(state, core_obj):
@@ -732,7 +732,7 @@ class Action(ModelMT, AbstractAction):
         elif isinstance(core_obj, ScopedVariable):
             state.remove_scoped_variable(core_obj.data_port_id)
         else:
-            logger.warning("Type: {0} is no valid core object that can be removed.".format(type(core_obj)))
+            logger.warning("Type: %s is no valid core object that can be removed.", type(core_obj))
 
 
 class StateMachineAction(Action, ModelMT):
@@ -786,7 +786,7 @@ class StateMachineAction(Action, ModelMT):
         msg = info['arg']
         if msg.action == 'change_root_state_type' and msg.after:
             new_state_m = msg.affected_models[-1]
-            logger.info("action state-type-change action-signal hook for root {}".format(new_state_m))
+            logger.info("action state-type-change action-signal hook for root %s", new_state_m)
             state_image = self.state_image_for_state_type_change_signal_hook
             root_state_image = create_state_from_image(state_image)
 
@@ -1372,7 +1372,7 @@ class StateAction(Action):
             Action.undo(self)
         elif self.action_type in ['add_input_data_port', 'remove_input_data_port',  # LibraryState
                                   'add_output_data_port', 'remove_output_data_port']:
-            logger.warning('undoing {0} for a LibraryState is not implemented'.format(self.action_type))
+            logger.warning('undoing %s for a LibraryState is not implemented', self.action_type)
         elif self.action_type in self.possible_args:
             s = self.state_machine.get_state_by_path(self.parent_path)
             self.update_property_from_image(s, self.before_arguments)
@@ -1387,7 +1387,7 @@ class StateAction(Action):
             Action.redo(self)
         elif self.action_type in ['add_input_data_port', 'remove_input_data_port',  # LibraryState
                                   'add_output_data_port', 'remove_output_data_port']:
-            logger.warning('redoing {0} for a LibraryState is not implemented'.format(self.action_type))
+            logger.warning('redoing %s for a LibraryState is not implemented', self.action_type)
         elif self.action_type in self.possible_args:
             s = self.state_machine.get_state_by_path(self.parent_path)
             self.update_property_from_image(s, self.after_arguments)

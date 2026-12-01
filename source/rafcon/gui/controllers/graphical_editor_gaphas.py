@@ -367,8 +367,8 @@ class GraphicalEditorController(ExtendedController):
                                "MAX_VISIBLE_LIBRARY_HIERARCHY is 1.")
             if library_state_m.show_content():
                 if not library_state_m.state_copy_initialized:
-                    logger.warning("Show library content without initialized state copy does not work {0}"
-                                   "".format(library_state_m))
+                    logger.warning("Show library content without initialized state copy does not work %s"
+                                   "", library_state_m)
                 logger.debug("Show content of %s", library_state_m.state)
                 gui_helper_meta_data.scale_library_content(library_state_m)
                 self.add_state_view_for_model(library_state_m.state_copy, view,
@@ -635,7 +635,7 @@ class GraphicalEditorController(ExtendedController):
                                      'semantic_data', 'add_semantic_data', 'remove_semantic_data',
                                      'remove_income']
                 if method_name not in known_ignore_list:
-                    logger.warning("Method {0} not caught in GraphicalViewer, details: {1}".format(method_name, info))
+                    logger.warning("Method %s not caught in GraphicalViewer, details: %s", method_name, info)
 
             if method_name in ['add_state', 'add_transition', 'add_data_flow', 'add_outcome', 'add_input_data_port',
                                'add_output_data_port', 'add_scoped_variable', 'data_flow_change', 'transition_change']:
@@ -681,7 +681,7 @@ class GraphicalEditorController(ExtendedController):
                     connection_v.remove()
                 else:
                     logger.info("The connection element was not existing before and therefore not removed, now."
-                                "{0}".format(connection_m))
+                                "%s", connection_m)
                 if isinstance(connection_m, TransitionModel):
                     self.add_transition_view_for_model(connection_m, parent_state_v.model)
                 else:
@@ -731,7 +731,7 @@ class GraphicalEditorController(ExtendedController):
         state_machine_m = self.model
         state_v = self.canvas.get_view_for_model(state_m)
         if state_v is None:
-            logger.warning('There is no view for state model {0}'.format(state_m))
+            logger.warning('There is no view for state model %s', state_m)
         self.move_item_into_viewport(state_v)
         # check_relative size in view and call it again if the state is still very small
         state_v = self.canvas.get_view_for_model(state_machine_m.root_state)
@@ -980,12 +980,12 @@ class GraphicalEditorController(ExtendedController):
         if from_port_m is None:
             # One case, for which there is no from_port_m is when the from-port is a ScopedVariable of a
             if not isinstance(from_state_m, LibraryStateModel):
-                logger.warning('Cannot find model of the from data port {0}, ({1})'.format(from_key, data_flow_m.data_flow))
+                logger.warning('Cannot find model of the from data port %s, (%s)', from_key, data_flow_m.data_flow)
             return
         if to_port_m is None:
             # One case, for which there is no to_port_m is when the to-port is a ScopedVariable of a LibraryState
             if not isinstance(to_state_m, LibraryStateModel):
-                logger.warning('Cannot find model of the to data port {0}, ({1})'.format(to_key, data_flow_m.data_flow))
+                logger.warning('Cannot find model of the to data port %s, (%s)', to_key, data_flow_m.data_flow)
             return
         # For scoped variables, there is no inner and outer connector
         if isinstance(from_port_m, ScopedVariableModel):

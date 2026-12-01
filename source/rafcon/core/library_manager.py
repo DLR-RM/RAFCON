@@ -126,8 +126,8 @@ class LibraryManager(Observable):
                 self._load_libraries_from_root_path(library_root_key, library_root_path)
                 valid_library_paths_found = True
             else:
-                logger.warning("Configured path for library root key '{}' does not exist: {}".format(
-                    library_root_key, library_root_path))
+                logger.warning("Configured path for library root key '%s' does not exist: %s",
+                               library_root_key, library_root_path)
         
         # Check if all library paths were invalid and reload with defaults
         if library_paths_config and not valid_library_paths_found:
@@ -142,7 +142,7 @@ class LibraryManager(Observable):
             
             # Update the config with default library paths
             config.global_config._config_dict['LIBRARY_PATHS'] = default_library_paths
-            logger.info("Reverted to default library paths: {}".format(list(default_library_paths.keys())))
+            logger.info("Reverted to default library paths: %s", list(default_library_paths.keys()))
             
             # load the default library paths
             for library_root_key, library_root_path in default_library_paths.items():
@@ -151,8 +151,8 @@ class LibraryManager(Observable):
                     logger.debug("Adding library root key '%s' from path '%s'", library_root_key, library_root_path)
                     self._load_libraries_from_root_path(library_root_key, library_root_path)
                 else:
-                    logger.warning("Default library path for root key '{}' does not exist: {}".format(
-                        library_root_key, library_root_path))
+                    logger.warning("Default library path for root key '%s' does not exist: %s",
+                                   library_root_key, library_root_path)
 
         # Load libraries from RAFCON_LIBRARY_PATH
         library_path_env = os.environ.get('RAFCON_LIBRARY_PATH', '')
@@ -162,16 +162,16 @@ class LibraryManager(Observable):
                 continue
             library_root_path = self._clean_path(library_root_path)
             if not os.path.exists(library_root_path):
-                logger.warning("The library specified in RAFCON_LIBRARY_PATH does not exist: {}".format(library_root_path))
+                logger.warning("The library specified in RAFCON_LIBRARY_PATH does not exist: %s", library_root_path)
                 continue
             _, library_root_key = os.path.split(library_root_path)
             if library_root_key in self._libraries:
                 if self._library_root_paths[library_root_key] == library_root_path:
-                    logger.info("The library root key '{}' and root path '{}' exists multiple times in your environment"
-                                " and will be skipped.".format(library_root_key, library_root_path))
+                    logger.info("The library root key '%s' and root path '%s' exists multiple times in your environment"
+                                " and will be skipped.", library_root_key, library_root_path)
                 else:
-                    logger.warning("The library '{}' is already existing and will be overridden with '{}'".format(
-                        library_root_key, library_root_path))
+                    logger.warning("The library '%s' is already existing and will be overridden with '%s'",
+                                   library_root_key, library_root_path)
                     self._load_libraries_from_root_path(library_root_key, library_root_path)
             else:
                 self._load_libraries_from_root_path(library_root_key, library_root_path)
