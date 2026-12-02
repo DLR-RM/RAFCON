@@ -103,7 +103,7 @@ class Script(Observable, yaml.YAMLObject):
                     state, inputs, outputs, rafcon.core.singleton.global_variable_manager
                 )
             else:
-                logger.debug("No backward execution method found for state %s" % state.name)
+                logger.debug("No backward execution method found for state %s", state.name)
                 return None
         else:
             return self._compiled_module.execute(state, inputs, outputs,

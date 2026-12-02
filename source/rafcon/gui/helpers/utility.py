@@ -68,9 +68,9 @@ def add_transitions_from_selected_state_to_parent():
 
     selected_state_m, msg = get_selected_single_state_model_and_check_for_its_parent()
     if selected_state_m is None:
-        logger.warning("Can not {0} {1}: {2}".format(task_string, sub_task_string, msg))
+        logger.warning("Can not %s %s: %s", task_string, sub_task_string, msg)
         return
-    logger.debug("Check to {0} {1} ...".format(task_string, sub_task_string))
+    logger.debug("Check to %s %s ...", task_string, sub_task_string)
     state = selected_state_m.state
     parent_state = state.parent
 
@@ -85,22 +85,22 @@ def add_transitions_from_selected_state_to_parent():
     oc_connected_to_parent = [oc for oc in from_outcomes if is_outcome_connect_to_state(oc, parent_state.state_id)]
     oc_not_connected = [oc for oc in from_outcomes if not state.parent.get_transition_for_outcome(state, oc)]
     if all(oc in oc_connected_to_parent for oc in from_outcomes):
-        logger.info("Remove transition {0} because all outcomes are connected to it.".format(sub_task_string))
+        logger.info("Remove transition %s because all outcomes are connected to it.", sub_task_string)
         for from_outcome in oc_connected_to_parent:
             transition = parent_state.get_transition_for_outcome(state, from_outcome)
             parent_state.remove(transition)
     elif oc_not_connected:
-        logger.debug("Create transition {0} ... ".format(sub_task_string))
+        logger.debug("Create transition %s ... ", sub_task_string)
         for from_outcome in from_outcomes:
             parent_state.add_transition(state.state_id, from_outcome.outcome_id,
                                         parent_state.state_id, to_outcome.outcome_id)
     else:
         if remove_transitions_if_target_is_the_same(from_outcomes):
-            logger.info("Removed transitions origin from outcomes of selected state {0}"
-                        "because all point to the same target.".format(sub_task_string))
+            logger.info("Removed transitions origin from outcomes of selected state %s"
+                        "because all point to the same target.", sub_task_string)
             return add_transitions_from_selected_state_to_parent()
-        logger.info("Will not create transition {0}: Not clear situation of connected transitions."
-                    "There will be no transitions to other states be touched.".format(sub_task_string))
+        logger.info("Will not create transition %s: Not clear situation of connected transitions."
+                    "There will be no transitions to other states be touched.", sub_task_string)
 
     return True
 
@@ -114,16 +114,16 @@ def add_transitions_to_closest_sibling_state_from_selected_state():
     sub_task_string = "to closest sibling state"
     selected_state_m, msg = get_selected_single_state_model_and_check_for_its_parent()
     if selected_state_m is None:
-        logger.warning("Can not {0} {1}: {2}".format(task_string, sub_task_string, msg))
+        logger.warning("Can not %s %s: %s", task_string, sub_task_string, msg)
         return
-    logger.debug("Check to {0} {1} ...".format(task_string, sub_task_string))
+    logger.debug("Check to %s %s ...", task_string, sub_task_string)
     state = selected_state_m.state
     parent_state = state.parent
 
     # find closest other state to connect to -> to_state
     closest_sibling_state_tuple = gui_helper_meta_data.get_closest_sibling_state(selected_state_m, 'outcome')
     if closest_sibling_state_tuple is None:
-        logger.info("Can not {0} {1}: There is no other sibling state.".format(task_string, sub_task_string))
+        logger.info("Can not %s %s: There is no other sibling state.", task_string, sub_task_string)
         return
     distance, sibling_state_m = closest_sibling_state_tuple
     to_state = sibling_state_m.state
@@ -134,7 +134,7 @@ def add_transitions_to_closest_sibling_state_from_selected_state():
     from_oc_not_connected = [oc for oc in from_outcomes if not state.parent.get_transition_for_outcome(state, oc)]
     # all ports not connected connect to next state income
     if from_oc_not_connected:
-        logger.debug("Create transition {0} ...".format(sub_task_string))
+        logger.debug("Create transition %s ...", sub_task_string)
         for from_outcome in from_oc_not_connected:
             parent_state.add_transition(state.state_id, from_outcome.outcome_id, to_state.state_id, None)
     # no transitions are removed if not all connected to the same other state
@@ -143,15 +143,15 @@ def add_transitions_to_closest_sibling_state_from_selected_state():
         if target:
             target_state_id, _ = target
             if not target_state_id == to_state.state_id:
-                logger.info("Removed transitions from outcomes {0} "
-                            "because all point to the same target.".format(sub_task_string.replace('closest ', '')))
+                logger.info("Removed transitions from outcomes %s "
+                            "because all point to the same target.", sub_task_string.replace('closest ', ''))
                 add_transitions_to_closest_sibling_state_from_selected_state()
             else:
-                logger.info("Removed transitions from outcomes {0} "
-                            "because all point to the same target.".format(sub_task_string))
+                logger.info("Removed transitions from outcomes %s "
+                            "because all point to the same target.", sub_task_string)
             return True
-        logger.info("Will not {0} {1}: Not clear situation of connected transitions."
-                    "There will be no transitions to other states be touched.".format(task_string, sub_task_string))
+        logger.info("Will not %s %s: Not clear situation of connected transitions."
+                    "There will be no transitions to other states be touched.", task_string, sub_task_string)
 
     return True
 
@@ -167,16 +167,16 @@ def add_transitions_from_closest_sibling_state_to_selected_state():
     # check for selection and parent
     selected_state_m, msg = get_selected_single_state_model_and_check_for_its_parent()
     if selected_state_m is None:
-        logger.warning("Can not {0} {1}: {2}".format(task_string, sub_task_string, msg))
+        logger.warning("Can not %s %s: %s", task_string, sub_task_string, msg)
         return
-    logger.debug("Check to {0} {1} ...".format(task_string, sub_task_string))
+    logger.debug("Check to %s %s ...", task_string, sub_task_string)
     state = selected_state_m.state
     parent_state = state.parent
 
     # find closest other state to connect from -> from_state
     closest_sibling_state_tuple = gui_helper_meta_data.get_closest_sibling_state(selected_state_m, 'income')
     if closest_sibling_state_tuple is None:
-        logger.info("Can not {0} {1}: There is no other sibling state.".format(task_string, sub_task_string))
+        logger.info("Can not %s %s: There is no other sibling state.", task_string, sub_task_string)
         return
     distance, sibling_state_m = closest_sibling_state_tuple
     from_state = sibling_state_m.state
@@ -188,7 +188,7 @@ def add_transitions_from_closest_sibling_state_to_selected_state():
 
     # all ports not connected connect to state income
     if from_oc_not_connected:
-        logger.debug("Create transitions {0} ...".format(sub_task_string))
+        logger.debug("Create transitions %s ...", sub_task_string)
         for from_outcome in from_oc_not_connected:
             parent_state.add_transition(from_state.state_id, from_outcome.outcome_id, state.state_id, None)
     # no transitions are removed if not all connected to the same other target
@@ -197,14 +197,15 @@ def add_transitions_from_closest_sibling_state_to_selected_state():
         if target:
             target_state_id, _ = target
             if not target_state_id == state.state_id:
-                logger.info("Removed transitions origin from outcomes of {0} "
-                            "because all point to the same target.".format(sub_task_string.replace("from ", "")))
+                logger.info("Removed transitions origin from outcomes of %s "
+                            "because all point to the same target.", sub_task_string.replace("from ", ""))
                 add_transitions_from_closest_sibling_state_to_selected_state()
             else:
-                logger.info("Removed transitions origin from outcomes of {0} to selected state {0} "
-                            "because all point to the same target.".format(sub_task_string.replace("from ", "")))
+                target_desc = sub_task_string.replace("from ", "")
+                logger.info("Removed transitions origin from outcomes of %s to selected state %s "
+                            "because all point to the same target.", target_desc, target_desc)
             return True
-        logger.info("Will not {0} {1}: Not clear situation of connected transitions."
-                    "There will be no transitions to other states be touched.".format(task_string, sub_task_string))
+        logger.info("Will not %s %s: Not clear situation of connected transitions."
+                    "There will be no transitions to other states be touched.", task_string, sub_task_string)
 
     return True

@@ -17,6 +17,7 @@
 """
 
 from weakref import ref
+import logging
 import os
 import re
 import math
@@ -186,7 +187,7 @@ def save_state_machine_to_path(state_machine, base_path, delete_old_state_machin
 
         if state_machine.marked_dirty and not as_copy:
             state_machine.marked_dirty = False
-        logger.debug("State machine with id {0} was saved at {1}".format(state_machine.state_machine_id, base_path))
+        logger.debug("State machine with id %s was saved at %s", state_machine.state_machine_id, base_path)
     except Exception:
         raise
     finally:
@@ -280,7 +281,7 @@ def load_state_machine_from_path(base_path, state_machine_id=None):
     :return: a tuple of the loaded container state, the version of the state and the creation time
     :raises ValueError: if the provided path does not contain a valid state machine
     """
-    logger.debug("Loading state machine from path {0}...".format(base_path))
+    logger.debug("Loading state machine from path %s...", base_path)
 
     state_machine_file_path = os.path.join(base_path, STATEMACHINE_FILE)
     state_machine_file_path_old = os.path.join(base_path, STATEMACHINE_FILE_OLD)
@@ -337,14 +338,15 @@ def load_state_machine_from_path(base_path, state_machine_id=None):
     else:
         state_machine.marked_dirty = False
 
-    hierarchy_level = 0
-    number_of_states, hierarchy_level = state_machine.root_state.get_states_statistics(hierarchy_level)
-    logger.debug("Loaded state machine ({1}) has {0} states. (Max hierarchy level {2})".format(
-        number_of_states, base_path, hierarchy_level))
-    logger.debug("Loaded state machine ({1}) has {0} transitions.".format(
-        state_machine.root_state.get_number_of_transitions(), base_path))
-    logger.debug("Loaded state machine ({1}) has {0} data flows.".format(
-        state_machine.root_state.get_number_of_data_flows(), base_path))
+    if logger.isEnabledFor(logging.DEBUG):
+        hierarchy_level = 0
+        number_of_states, hierarchy_level = state_machine.root_state.get_states_statistics(hierarchy_level)
+        logger.debug("Loaded state machine (%s) has %s states. (Max hierarchy level %s)",
+                     base_path, number_of_states, hierarchy_level)
+        logger.debug("Loaded state machine (%s) has %s transitions.",
+                     base_path, state_machine.root_state.get_number_of_transitions())
+        logger.debug("Loaded state machine (%s) has %s data flows.",
+                     base_path, state_machine.root_state.get_number_of_data_flows())
 
     return state_machine
 
@@ -426,7 +428,7 @@ def load_state_recursively(parent, state_path=None, dirty_states=[]):
     path_core_data = get_core_data_path(state_path)
     path_meta_data = get_meta_data_path(state_path)
 
-    logger.debug("Load state recursively: {0}".format(str(state_path)))
+    logger.debug("Load state recursively: %s", str(state_path))
 
     try:
         state_info = load_data_file(path_core_data)

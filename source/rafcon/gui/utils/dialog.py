@@ -71,8 +71,7 @@ class RAFCONMessageDialog(Gtk.MessageDialog):
             from xml.sax.saxutils import escape
             self.set_markup(escape(str(markup_text)))
         else:
-            logger.debug("The specified message '{1}' text is not a string, but {0}".format(markup_text,
-                                                                                            type(markup_text)))
+            logger.debug("The specified message '%s' text is not a string, but %s", type(markup_text), markup_text)
         if callback:
             self.add_callback(callback, *callback_args)
 

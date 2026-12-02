@@ -79,7 +79,7 @@ class StateOutcomesListController(ListViewController):
         if self.model.get_state_machine_m() is not None:
             self.observe_model(self.model.get_state_machine_m())
         else:
-            logger.warning("State model has no state machine model -> state model: {0}".format(self.model))
+            logger.warning("State model has no state machine model -> state model: %s", self.model)
 
     def destroy(self):
         self.relieve_all_models()
@@ -116,9 +116,9 @@ class StateOutcomesListController(ListViewController):
         outcome = self.list_store[path][self.CORE_STORAGE_ID]
         try:
             outcome.name = new_name
-            logger.debug("Outcome name changed to '{0}'".format(outcome.name))
+            logger.debug("Outcome name changed to '%s'", outcome.name)
         except (ValueError, TypeError) as e:
-            logger.warning("The name of the outcome could not be changed: {0}".format(e))
+            logger.warning("The name of the outcome could not be changed: %s", e)
         self.list_store[path][self.NAME_STORAGE_ID] = outcome.name
 
     def on_to_state_edited(self, renderer, path, new_state_identifier):
@@ -147,12 +147,12 @@ class StateOutcomesListController(ListViewController):
                         transition_parent_state.transitions[t_id].modify_target(to_state=to_state_id)
                         do_self_transition_check(t_id, new_state_identifier)
                     except ValueError as e:
-                        logger.warning("The target of transition couldn't be modified: {0}".format(e))
+                        logger.warning("The target of transition couldn't be modified: %s", e)
             else:
                 try:
                     transition_parent_state.remove_transition(t_id)
                 except AttributeError as e:
-                    logger.warning("The transition couldn't be removed: {0}".format(e))
+                    logger.warning("The transition couldn't be removed: %s", e)
         else:  # there is no transition till now
             if new_state_identifier is not None and not self.model.state.is_root_state:
                 transition_parent_state = self.model.parent.state
@@ -164,7 +164,7 @@ class StateOutcomesListController(ListViewController):
                                                                   to_outcome=None, transition_id=None)
                     do_self_transition_check(t_id, new_state_identifier)
                 except (ValueError, TypeError) as e:
-                    logger.warning("The transition couldn't be added: {0}".format(e))
+                    logger.warning("The transition couldn't be added: %s", e)
                     return
             else:
                 logger.debug("outcome-editor got None in to_state-combo-change no transition is added")
@@ -193,7 +193,7 @@ class StateOutcomesListController(ListViewController):
                         transition_parent_state.transitions[t_id].modify_target(to_state=to_state_id,
                                                                                 to_outcome=new_to_outcome_id)
                     except ValueError as e:
-                        logger.warning("The target of transition couldn't be modified: {0}".format(e))
+                        logger.warning("The target of transition couldn't be modified: %s", e)
             else:
 
                 transition_parent_state.remove_transition(t_id)
@@ -207,7 +207,7 @@ class StateOutcomesListController(ListViewController):
                                                            to_state_id=self.model.parent.state.state_id,
                                                            to_outcome=to_outcome, transition_id=None)
                 except (ValueError, TypeError) as e:
-                    logger.warning("The transition couldn't be added: {0}".format(e))
+                    logger.warning("The transition couldn't be added: %s", e)
             else:
                 logger.debug("outcome-editor got None in to_outcome-combo-change no transition is added")
 
@@ -217,7 +217,7 @@ class StateOutcomesListController(ListViewController):
             if outcome_ids:
                 self.select_entry(outcome_ids[self.model.state])
         except ValueError as e:
-            logger.warning("The outcome couldn't be added: {0}".format(e))
+            logger.warning("The outcome couldn't be added: %s", e)
             return False
         return True
 
@@ -326,8 +326,8 @@ class StateOutcomesListController(ListViewController):
             # and the code line to access the state_id of a sibling state cannot be done any more
             # actually this should be solved by connecting to the destruction_signal and relieve all models upon
             # receiving it, but the TODO below prevents this
-            logger.debug("Error: Unexpected failure while update of outcomes of {0} with path {1} "
-                             "with initiator {2}".format(self.model.state, self.model.state.get_path(), initiator))
+            logger.debug("Error: Unexpected failure while update of outcomes of %s with path %s "
+                             "with initiator %s", self.model.state, self.model.state.get_path(), initiator)
 
     @ListViewController.observe("parent", after=True)
     @ListViewController.observe("outcomes", after=True)

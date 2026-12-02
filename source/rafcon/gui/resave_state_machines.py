@@ -153,7 +153,7 @@ def convert_libraries_in_path(config_path, lib_path, target_path=None, gui_confi
         else:
             if os.path.isdir(child_lib_path) and '.' == lib[0]:
                 logger.debug("lib_root_path/lib_path .*-folder are ignored if within lib_path, "
-                             "e.g. -> {0} -> full path is {1}".format(lib, child_lib_path))
+                             "e.g. -> %s -> full path is %s", lib, child_lib_path)
 
 if __name__ == '__main__':
     import sys
@@ -165,5 +165,5 @@ if __name__ == '__main__':
     gui_config_path = None if len(sys.argv) < 5 else sys.argv[4]
     folder_to_convert = sys.argv[2]
     target_path = None if len(sys.argv) < 4 else sys.argv[3]
-    logger.info("folder to convert: " + folder_to_convert)
+    logger.info("folder to convert: %s", folder_to_convert)
     convert_libraries_in_path(config_path, folder_to_convert, target_path, gui_config_path)

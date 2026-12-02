@@ -54,7 +54,7 @@ class LinkageListController(ListViewController):
                 model_to_observe.append(self.model.parent)
                 state_m_4_get_sm_m_from = self.model.parent
             else:
-                logger.warning("State model has no state machine model as expected -> state model: {0}".format(self.model))
+                logger.warning("State model has no state machine model as expected -> state model: %s", self.model)
 
             # TODO maybe reduce the observation by this and add the check for sibling- and child-states
             if not self.model.parent.state.is_root_state:
@@ -64,14 +64,14 @@ class LinkageListController(ListViewController):
             if self.model.get_state_machine_m(two_factor_check=False) is not None:
                 model_to_observe.append(self.model.get_state_machine_m(two_factor_check=False).root_state)
             else:
-                logger.warning("State model has no state machine model as expected -> state model: {0}".format(self.model))
+                logger.warning("State model has no state machine model as expected -> state model: %s", self.model)
 
         # observe state machine model
         two_factor_check = False if state_m_4_get_sm_m_from.state.is_root_state else True
         if state_m_4_get_sm_m_from.get_state_machine_m(two_factor_check) is not None:
             model_to_observe.append(state_m_4_get_sm_m_from.get_state_machine_m(two_factor_check))
         else:
-            logger.warning("State model has no state machine model as expected -> state model: {0}".format(self.model))
+            logger.warning("State model has no state machine model as expected -> state model: %s", self.model)
 
         [self.relieve_model(model) for model in self._model_observed if model not in model_to_observe]
         [self.observe_model(model) for model in model_to_observe if model not in self._model_observed]

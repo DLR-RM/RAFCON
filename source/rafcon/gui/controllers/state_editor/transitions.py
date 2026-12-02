@@ -100,7 +100,7 @@ class StateTransitionsListController(LinkageListController):
                 cell_renderer.set_property("text-column", 0)
                 cell_renderer.set_property("has-entry", False)
             else:
-                logger.warning("Column has no cell_data_func %s %s" % (column.get_name(), column.get_title()))
+                logger.warning("Column has no cell_data_func %s %s", column.get_name(), column.get_title())
 
         view['from_state_col'].set_cell_data_func(view['from_state_combo'], cell_text)
         view['to_state_col'].set_cell_data_func(view['to_state_combo'], cell_text)
@@ -569,7 +569,7 @@ class StateTransitionsListController(LinkageListController):
                                             True,
                                             self.model.parent.get_transition_m(transition_id)])
                 except Exception as e:
-                    logger.warning("There was a problem while updating the data-flow widget TreeStore. {0}".format(e))
+                    logger.warning("There was a problem while updating the data-flow widget TreeStore. %s", e)
 
     def update(self, initiator='Unknown'):
         try:

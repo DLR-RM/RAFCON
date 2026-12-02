@@ -70,7 +70,7 @@ class BarrierConcurrencyState(ConcurrencyState):
                 decider_state._state_id = UNIQUE_DECIDER_STATE_ID
                 states[UNIQUE_DECIDER_STATE_ID] = decider_state
             else:
-                logger.warning("Argument decider_state has to be instance of DeciderState not {}".format(decider_state))
+                logger.warning("Argument decider_state has to be instance of DeciderState not %s", decider_state)
 
         if not load_from_storage and UNIQUE_DECIDER_STATE_ID not in states:
             states[UNIQUE_DECIDER_STATE_ID] = DeciderState(name='Decider', state_id=UNIQUE_DECIDER_STATE_ID)
@@ -99,7 +99,7 @@ class BarrierConcurrencyState(ConcurrencyState):
 
         :return:
         """
-        logger.debug("Starting execution of {0}{1}".format(self, " (backwards)" if self.backward_execution else ""))
+        logger.debug("Starting execution of %s%s", self, " (backwards)" if self.backward_execution else "")
         self.setup_run()
 
         # data to be accessed by the decider state
@@ -316,7 +316,7 @@ class BarrierConcurrencyState(ConcurrencyState):
         except (TypeError, KeyError):  # (Very) old state machines do not have a description field
             import traceback
             formatted_lines = traceback.format_exc().splitlines()
-            logger.warning("Erroneous description for state '{1}': {0}".format(formatted_lines[-1], dictionary['name']))
+            logger.warning("Erroneous description for state '%s': %s", dictionary['name'], formatted_lines[-1])
 
         if states:
             return state

@@ -71,7 +71,7 @@ class ServiceClientHandle():
                                                 access_key=access_key)
             if self.srv_name in ros_clients:
                 self.cli, self.lock = ros_clients[self.srv_name]
-                self.rafcon.logger.info(f"Using existing service client '{self.srv_name}'")
+                self.rafcon.logger.info("Using existing service client '%s'", self.srv_name)
             else:
                 self.cli = self.node.create_client(self.srv_def,
                                                    self.srv_name,
@@ -83,7 +83,7 @@ class ServiceClientHandle():
                                       per_reference=True,
                                       access_key=access_key)
                 self.rafcon.logger.info(
-                    f"Created new service client '{self.srv_name}' and saved to GVM"
+                    "Created new service client '%s' and saved to GVM", self.srv_name
                 )
         finally:
             self.gvm.unlock_variable(dict_name, access_key)
@@ -100,7 +100,7 @@ class ServiceClientHandle():
                     self.rafcon.wait_for_unpause(0.1)
                     if self.rafcon.preempted:
                         return "preempted"
-            self.rafcon.logger.info(f"Service {self.srv_name} is not available, waiting again...")
+            self.rafcon.logger.info("Service %s is not available, waiting again...", self.srv_name)
         return "success"
 
     def set_srv_req(self, srv_req):
@@ -124,7 +124,7 @@ class ServiceClientHandle():
 
     def call_srv(self):
         self.srv_future = self.cli.call_async(self.srv_req)
-        self.rafcon.logger.info(f"ROS: called '{self.srv_name}' service")
+        self.rafcon.logger.info("ROS: called '%s' service", self.srv_name)
 
     def wait_until_srv_completion(self):
         try:
@@ -139,7 +139,7 @@ class ServiceClientHandle():
                             return "preempted"
                 pass
             self.srv_resp = self.srv_future.result()
-            self.rafcon.logger.info(f"ROS: received response {self.replace_chars(self.srv_resp)}")
+            self.rafcon.logger.info("ROS: received response %s", self.replace_chars(self.srv_resp))
             if hasattr(self.srv_resp, "error_message") and self.srv_resp.error_message != "":
                 self.rafcon.logger.error(self.srv_resp.error_message)
                 return "aborted"
@@ -162,7 +162,7 @@ class ServiceClientHandle():
                                                     access_key=access_key)
                 if self.srv_name in ros_clients:
                     del ros_clients[self.srv_name]
-                    self.rafcon.logger.info(f"Removing existing service client '{self.srv_name}'")
+                    self.rafcon.logger.info("Removing existing service client '%s'", self.srv_name)
             finally:
                 self.gvm.unlock_variable(dict_name, access_key)
 

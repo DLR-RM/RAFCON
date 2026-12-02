@@ -48,4 +48,4 @@ def stop(name, result_path=RAFCON_TEMP_PATH_BASE, view=False):
             pickle.dump((_profilers[name].__class__, result), f, pickle.HIGHEST_PROTOCOL)
         del _profilers[name]
         logger.info("The profiler result has been dumped. Run the following command for inspection:")
-        logger.info("$ profiling view {}".format(result_file))
+        logger.info("$ profiling view %s", result_file)

@@ -178,15 +178,15 @@ class Config(ObservableConfig):
                 expected_type_str = '/'.join(type_names)
                 
                 logger.warning(
-                    f"Invalid value '{current_value}' for config key '{key}'. "
-                    f"Expected {expected_type_str}, using default value: {default_value}"
+                    "Invalid value '%s' for config key '%s'. Expected %s, using default value: %s",
+                    current_value, key, expected_type_str, default_value
                 )
                 self.set_config_value(key, default_value)
                 corrected_values.append((key, current_value, default_value))
         
         # Save config if any values were corrected
         if corrected_values and self.path:
-            logger.info(f"Corrected {len(corrected_values)} invalid config value(s) with defaults")
+            logger.info("Corrected %s invalid config value(s) with defaults", len(corrected_values))
             self.save_configuration()
 
     def load(self, config_file=None, path=None):

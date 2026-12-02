@@ -82,9 +82,9 @@ class ModificationHistoryTreeController(ExtendedController):
                 self.observe_model(self._selected_sm_model.history)
                 self.update(None, None, None)
             else:
-                logger.warning("The history is enabled but not generated {0}. {1}"
-                               "".format(self._selected_sm_model.state_machine.state_machine_id,
-                                         self._selected_sm_model.state_machine.file_system_path))
+                logger.warning("The history is enabled but not generated %s. %s"
+                               "", self._selected_sm_model.state_machine.state_machine_id,
+                               self._selected_sm_model.state_machine.file_system_path)
         else:
             if self.__my_selected_sm_id is not None:
                 self.doing_update = True
@@ -122,7 +122,7 @@ class ModificationHistoryTreeController(ExtendedController):
         self.redo(None, None)
 
     def on_reset_button_clicked(self, widget, event=None):
-        logger.debug("Reset modification history of state machine of {0}.".format(self.model))
+        logger.debug("Reset modification history of state machine of %s.", self.model)
         with self._selected_sm_model.storage_lock:
             self._selected_sm_model.history.modifications.reset()
 
@@ -133,12 +133,12 @@ class ModificationHistoryTreeController(ExtendedController):
             self._mode = 'trail'
         if self.on_toggle_mode_check_gaphas_view_is_meta_data_consistent:
             check_gaphas_state_machine_meta_data_consistency(self._selected_sm_model, with_logger_messages=True)
-        logger.info("modification history mode: {0}".format(self._mode))
+        logger.info("modification history mode: %s", self._mode)
         self.update(None, None, None)
 
     def on_toggle_tree_folded(self, widget, event=None):
         self.tree_folded = self.view['folded_checkbox'].get_active()
-        logger.info("modification history tree by default folded: {0}".format(self.tree_folded))
+        logger.info("modification history tree by default folded: %s", self.tree_folded)
         self.update(None, None, None)
 
     def on_cursor_changed(self, widget):
@@ -239,7 +239,7 @@ class ModificationHistoryTreeController(ExtendedController):
                     if action.action_type not in ['paste', 'cut']:
                         parameters.append(str(action.before_overview.get_signal_message().kwargs))
                 else:
-                    logger.warning("no parameters defined for signal: {0}".format(action.before_overview.get_signal_message()))
+                    logger.warning("no parameters defined for signal: %s", action.before_overview.get_signal_message())
             else:
                 for index, value in enumerate(action.before_overview.get_method_args()):
                     if not index == 0:
