@@ -146,10 +146,12 @@ ALLOW\_UNTRUSTED\_DATA\_TYPES
 LOGGING\_LEVEL
   | Type: string or None
   | Default: ``None``
-  | Lowest log level of RAFCON's own logger (``rafcon``), e.g. ``INFO`` or ``WARNING``. Messages below this level are
-    not created at all, so they appear neither in the terminal nor in the GUI or log files, which saves run time
-    (debug messages are written for every executed state). ``None`` keeps the level of the logging configuration
-    (see :ref:`logging_configuration`). The level can only raise the one of the logging configuration, never lower it.
+  | Lowest log level of RAFCON's own logger (``rafcon``). Messages below this level are not created at all, so they
+    appear neither in the terminal nor in the GUI or log files, which saves run time (debug messages are written for
+    every executed state). The level can only raise the one of the logging configuration, never lower it.
+  | Possible values, from lowest to highest: ``None`` (keep the level of the logging configuration, see
+    :ref:`logging_configuration`), ``VERBOSE``, ``DEBUG``, ``INFO``, ``WARNING``, ``ERROR``, ``CRITICAL``. In the GUI,
+    the value is chosen from a drop-down list in the core config of the preferences.
 
 GUI Configuration
 -----------------

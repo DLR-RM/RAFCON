@@ -88,6 +88,9 @@ def add_logging_level(level_name, level_num, method_name=None):
 
 add_logging_level('VERBOSE', logging.DEBUG - 5)
 
+# Level names the core config option LOGGING_LEVEL accepts, lowest first (None keeps the logging configuration)
+LOGGING_LEVEL_NAMES = ('VERBOSE', 'DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL')
+
 
 # Load config from RAFCON_LOGGING_CONF if available, otherwise the default logging.conf
 logging_conf_path = os.environ.get("RAFCON_LOGGING_CONF", str(importlib_resources.files(rafcon_root) / 'logging.conf'))
