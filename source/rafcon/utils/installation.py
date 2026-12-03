@@ -23,8 +23,8 @@ logger = log.get_logger(__name__)
 
 def started_without_installation():
     import rafcon
-    pt_file_path = join(dirname(dirname(dirname(abspath(rafcon.__file__)))), "rafcon.pt")
-    if isfile(pt_file_path):
+    toml_file_path = join(dirname(dirname(dirname(abspath(rafcon.__file__)))), "pyproject.toml")
+    if isfile(toml_file_path):
         return True
 
 
