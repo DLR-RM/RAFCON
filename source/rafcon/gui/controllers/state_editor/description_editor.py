@@ -63,7 +63,7 @@ class DescriptionEditorController(EditorController):
 
     def _abort(self, *event, **kwargs):
         if react_to_event(self.view, self.view.textview, event):
-            logger.debug("Abort shortcut pressed {}".format(self.__class__.__name__))
+            logger.debug("Abort shortcut pressed %s", self.__class__.__name__)
             self.cancel_clicked(None)
             return True
         else:

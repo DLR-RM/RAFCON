@@ -89,8 +89,8 @@ class GraphicalEditorController(ExtendedController):
 
         view.editor.drag_dest_set(Gtk.DestDefaults.ALL, None, Gdk.DragAction.COPY)
         view.editor.drag_dest_add_text_targets()
-        logger.verbose("Time spent in init {0} seconds for state machine {1}"
-                       "".format(time.time() - start_time, self.model.state_machine_id))
+        logger.verbose("Time spent in init %s seconds for state machine %s"
+                       "", time.time() - start_time, self.model.state_machine_id)
 
     def destroy(self):
         state_machine_execution_engine.breakpoint_manager.remove_listener(self._on_breakpoint_changed)
@@ -367,14 +367,14 @@ class GraphicalEditorController(ExtendedController):
                                "MAX_VISIBLE_LIBRARY_HIERARCHY is 1.")
             if library_state_m.show_content():
                 if not library_state_m.state_copy_initialized:
-                    logger.warning("Show library content without initialized state copy does not work {0}"
-                                   "".format(library_state_m))
-                logger.debug("Show content of {}".format(library_state_m.state))
+                    logger.warning("Show library content without initialized state copy does not work %s"
+                                   "", library_state_m)
+                logger.debug("Show content of %s", library_state_m.state)
                 gui_helper_meta_data.scale_library_content(library_state_m)
                 self.add_state_view_for_model(library_state_m.state_copy, view,
                                               hierarchy_level=library_state_v.hierarchy_level + 1)
             else:
-                logger.debug("Hide content of {}".format(library_state_m.state))
+                logger.debug("Hide content of %s", library_state_m.state)
                 state_copy_v = self.canvas.get_view_for_model(library_state_m.state_copy)
                 if state_copy_v:
                     state_copy_v.remove()
@@ -518,7 +518,7 @@ class GraphicalEditorController(ExtendedController):
                 state_m = model
                 state_v = self.canvas.get_view_for_model(state_m)
                 if state_v is None:
-                    logger.debug("no state_v found for method_name '{}'".format(method_name))
+                    logger.debug("no state_v found for method_name '%s'", method_name)
                 else:
                     outcome_v = self.canvas.get_view_for_core_element(result)
                     if outcome_v:
@@ -551,7 +551,7 @@ class GraphicalEditorController(ExtendedController):
                 state_m = model
                 state_v = self.canvas.get_view_for_model(state_m)
                 if state_v is None:
-                    logger.debug("no state_v found for method_name '{}'".format(method_name))
+                    logger.debug("no state_v found for method_name '%s'", method_name)
                 else:
                     input_port_v = self.canvas.get_view_for_core_element(result)
                     if input_port_v:
@@ -562,7 +562,7 @@ class GraphicalEditorController(ExtendedController):
                 state_m = model
                 state_v = self.canvas.get_view_for_model(state_m)
                 if state_v is None:
-                    logger.debug("no state_v found for method_name '{}'".format(method_name))
+                    logger.debug("no state_v found for method_name '%s'", method_name)
                 else:
                     output_port_v = self.canvas.get_view_for_core_element(result)
                     if output_port_v:
@@ -590,7 +590,7 @@ class GraphicalEditorController(ExtendedController):
                 state_m = model
                 state_v = self.canvas.get_view_for_model(state_m)
                 if state_v is None:
-                    logger.debug("no state_v found for method_name '{}'".format(method_name))
+                    logger.debug("no state_v found for method_name '%s'", method_name)
                 else:
                     scoped_variable_v = self.canvas.get_view_for_core_element(result)
                     if scoped_variable_v:
@@ -635,7 +635,7 @@ class GraphicalEditorController(ExtendedController):
                                      'semantic_data', 'add_semantic_data', 'remove_semantic_data',
                                      'remove_income']
                 if method_name not in known_ignore_list:
-                    logger.warning("Method {0} not caught in GraphicalViewer, details: {1}".format(method_name, info))
+                    logger.warning("Method %s not caught in GraphicalViewer, details: %s", method_name, info)
 
             if method_name in ['add_state', 'add_transition', 'add_data_flow', 'add_outcome', 'add_input_data_port',
                                'add_output_data_port', 'add_scoped_variable', 'data_flow_change', 'transition_change']:
@@ -681,7 +681,7 @@ class GraphicalEditorController(ExtendedController):
                     connection_v.remove()
                 else:
                     logger.info("The connection element was not existing before and therefore not removed, now."
-                                "{0}".format(connection_m))
+                                "%s", connection_m)
                 if isinstance(connection_m, TransitionModel):
                     self.add_transition_view_for_model(connection_m, parent_state_v.model)
                 else:
@@ -731,7 +731,7 @@ class GraphicalEditorController(ExtendedController):
         state_machine_m = self.model
         state_v = self.canvas.get_view_for_model(state_m)
         if state_v is None:
-            logger.warning('There is no view for state model {0}'.format(state_m))
+            logger.warning('There is no view for state model %s', state_m)
         self.move_item_into_viewport(state_v)
         # check_relative size in view and call it again if the state is still very small
         state_v = self.canvas.get_view_for_model(state_machine_m.root_state)
@@ -751,12 +751,12 @@ class GraphicalEditorController(ExtendedController):
             self.add_state_view_for_model(self.root_state_m, rel_pos=gui_helper_meta_data.STATE_DEFAULT_REL_POS)
             hash_after = self.model.meta_data_hash()
             if hash_before.digest() != hash_after.digest():
-                logger.debug("Hash has changed from {0} to {1}".format(hash_before.hexdigest(), hash_after.hexdigest()))
+                logger.debug("Hash has changed from %s to %s", hash_before.hexdigest(), hash_after.hexdigest())
                 self._meta_data_changed(None, self.root_state_m, 'append_initial_change', True)
                 logger.info("Opening the state machine caused some meta data to be generated, which will be stored "
                             " when the state machine is being saved.")
-        logger.verbose("Time spent in setup canvas {0} state machine {1}".format(time.time() - start_time_view_generation,
-                                                                                 self.model.state_machine_id))
+        logger.verbose("Time spent in setup canvas %s state machine %s",
+                       time.time() - start_time_view_generation, self.model.state_machine_id)
 
         # finally set the focus to the root state (needs to be idle add to be executed after gaphas drawing is finished)
         if rafcon.gui.singleton.global_gui_config.get_config_value('GAPHAS_EDITOR_AUTO_FOCUS_OF_ROOT_STATE', True):
@@ -980,12 +980,12 @@ class GraphicalEditorController(ExtendedController):
         if from_port_m is None:
             # One case, for which there is no from_port_m is when the from-port is a ScopedVariable of a
             if not isinstance(from_state_m, LibraryStateModel):
-                logger.warning('Cannot find model of the from data port {0}, ({1})'.format(from_key, data_flow_m.data_flow))
+                logger.warning('Cannot find model of the from data port %s, (%s)', from_key, data_flow_m.data_flow)
             return
         if to_port_m is None:
             # One case, for which there is no to_port_m is when the to-port is a ScopedVariable of a LibraryState
             if not isinstance(to_state_m, LibraryStateModel):
-                logger.warning('Cannot find model of the to data port {0}, ({1})'.format(to_key, data_flow_m.data_flow))
+                logger.warning('Cannot find model of the to data port %s, (%s)', to_key, data_flow_m.data_flow)
             return
         # For scoped variables, there is no inner and outer connector
         if isinstance(from_port_m, ScopedVariableModel):

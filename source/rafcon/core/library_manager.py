@@ -122,13 +122,12 @@ class LibraryManager(Observable):
         for library_root_key, library_root_path in library_paths_config.items():
             library_root_path = self._clean_path(library_root_path)
             if os.path.exists(library_root_path):
-                logger.debug("Adding library root key '{0}' from path '{1}'".format(
-                    library_root_key, library_root_path))
+                logger.debug("Adding library root key '%s' from path '%s'", library_root_key, library_root_path)
                 self._load_libraries_from_root_path(library_root_key, library_root_path)
                 valid_library_paths_found = True
             else:
-                logger.warning("Configured path for library root key '{}' does not exist: {}".format(
-                    library_root_key, library_root_path))
+                logger.warning("Configured path for library root key '%s' does not exist: %s",
+                               library_root_key, library_root_path)
         
         # Check if all library paths were invalid and reload with defaults
         if library_paths_config and not valid_library_paths_found:
@@ -143,18 +142,17 @@ class LibraryManager(Observable):
             
             # Update the config with default library paths
             config.global_config._config_dict['LIBRARY_PATHS'] = default_library_paths
-            logger.info("Reverted to default library paths: {}".format(list(default_library_paths.keys())))
+            logger.info("Reverted to default library paths: %s", list(default_library_paths.keys()))
             
             # load the default library paths
             for library_root_key, library_root_path in default_library_paths.items():
                 library_root_path = self._clean_path(library_root_path)
                 if os.path.exists(library_root_path):
-                    logger.debug("Adding library root key '{0}' from path '{1}'".format(
-                        library_root_key, library_root_path))
+                    logger.debug("Adding library root key '%s' from path '%s'", library_root_key, library_root_path)
                     self._load_libraries_from_root_path(library_root_key, library_root_path)
                 else:
-                    logger.warning("Default library path for root key '{}' does not exist: {}".format(
-                        library_root_key, library_root_path))
+                    logger.warning("Default library path for root key '%s' does not exist: %s",
+                                   library_root_key, library_root_path)
 
         # Load libraries from RAFCON_LIBRARY_PATH
         library_path_env = os.environ.get('RAFCON_LIBRARY_PATH', '')
@@ -164,20 +162,20 @@ class LibraryManager(Observable):
                 continue
             library_root_path = self._clean_path(library_root_path)
             if not os.path.exists(library_root_path):
-                logger.warning("The library specified in RAFCON_LIBRARY_PATH does not exist: {}".format(library_root_path))
+                logger.warning("The library specified in RAFCON_LIBRARY_PATH does not exist: %s", library_root_path)
                 continue
             _, library_root_key = os.path.split(library_root_path)
             if library_root_key in self._libraries:
                 if self._library_root_paths[library_root_key] == library_root_path:
-                    logger.info("The library root key '{}' and root path '{}' exists multiple times in your environment"
-                                " and will be skipped.".format(library_root_key, library_root_path))
+                    logger.info("The library root key '%s' and root path '%s' exists multiple times in your environment"
+                                " and will be skipped.", library_root_key, library_root_path)
                 else:
-                    logger.warning("The library '{}' is already existing and will be overridden with '{}'".format(
-                        library_root_key, library_root_path))
+                    logger.warning("The library '%s' is already existing and will be overridden with '%s'",
+                                   library_root_key, library_root_path)
                     self._load_libraries_from_root_path(library_root_key, library_root_path)
             else:
                 self._load_libraries_from_root_path(library_root_key, library_root_path)
-            logger.debug("Adding library '{1}' from {0}".format(library_root_path, library_root_key))
+            logger.debug("Adding library '%s' from %s", library_root_key, library_root_path)
 
         self._libraries = OrderedDict(sorted(self._libraries.items()))
         logger.debug("Initialization of LibraryManager done")
@@ -309,10 +307,10 @@ class LibraryManager(Observable):
             # only show debug message if a state is automatically replaced by the appropriate library state
             # chosen by the user before
             if not self._replaced_libraries[original_path_and_name][2]:
-                logger.debug("The library with library_path \"{0}\" and name \"{1}\" "
+                logger.debug("The library with library_path \"%s\" and name \"%s\" "
                              "is automatically replaced by the library "
-                             "with file system library_os_path \"{2}\" and library_path \"{3}\""
-                             "".format(library_path, library_name, new_library_os_path, new_library_path))
+                             "with file system library_os_path \"%s\" and library_path \"%s\""
+                             "", library_path, library_name, new_library_os_path, new_library_path)
             return new_library_os_path, new_library_path, library_name
 
         # a boolean to indicate if a state was regularly found or by the help of the user

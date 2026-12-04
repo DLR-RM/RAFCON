@@ -115,7 +115,7 @@ class GlobalVariableManagerController(ListViewController):
         try:
             self.model.global_variable_manager.set_variable(gv_name, None)
         except (RuntimeError, AttributeError, TypeError) as e:
-            logger.warning("Addition of new global variable '{0}' failed: {1}".format(gv_name, e))
+            logger.warning("Addition of new global variable '%s' failed: %s", gv_name, e)
         self.select_entry(gv_name)
         return True
 
@@ -131,8 +131,8 @@ class GlobalVariableManagerController(ListViewController):
             try:
                 self.model.global_variable_manager.lock_variable(models[0])
             except AttributeError as e:
-                self._logger.warning("The respective core element of {1}.list_store couldn't be locked. -> {0}"
-                                  "".format(e, self.__class__.__name__))
+                self._logger.warning("The respective core element of %s.list_store couldn't be locked. -> %s",
+                                     self.__class__.__name__, e)
             return True
         else:
             self._logger.warning("Please select an element to be locked.")
@@ -149,8 +149,8 @@ class GlobalVariableManagerController(ListViewController):
             try:
                 self.model.global_variable_manager.unlock_variable(models[0], None, force=True)
             except AttributeError as e:
-                self._logger.warning("The respective core element of {1}.list_store couldn't be unlocked. -> {0}"
-                                  "".format(e, self.__class__.__name__))
+                self._logger.warning("The respective core element of %s.list_store couldn't be unlocked. -> %s",
+                                     self.__class__.__name__, e)
             return True
         else:
             self._logger.warning("Please select an element to be unlocked.")
@@ -166,8 +166,7 @@ class GlobalVariableManagerController(ListViewController):
             try:
                 self.model.global_variable_manager.delete_variable(gv_name)
             except AttributeError as e:
-                logger.warning("The respective global variable '{1}' couldn't be removed. -> {0}"
-                            "".format(e, model))
+                logger.warning("The respective global variable '%s' couldn't be removed. -> %s", model, e)
 
     def apply_new_global_variable_name(self, path, new_gv_name):
         """Change global variable name/key according handed string
@@ -189,7 +188,7 @@ class GlobalVariableManagerController(ListViewController):
             self.model.global_variable_manager.set_variable(new_gv_name, data_value, data_type=data_type)
             gv_name = new_gv_name
         except (AttributeError, RuntimeError, TypeError) as e:
-            logger.warning("Can not apply new name '{0}'".format(e))
+            logger.warning("Can not apply new name '%s'", e)
         self.update_global_variables_list_store()
         self.select_entry(gv_name)
 
@@ -218,17 +217,17 @@ class GlobalVariableManagerController(ListViewController):
             old_type = data_type
             if issubclass(data_type, type(None)):
                 old_type = type(old_value)
-                logger.debug("Trying to parse '{}' to type '{}' of old global variable value '{}'".format(
-                    new_value_as_string, old_type.__name__, old_value))
+                logger.debug("Trying to parse '%s' to type '%s' of old global variable value '%s'",
+                             new_value_as_string, old_type.__name__, old_value)
             try:
                 new_value = type_helpers.convert_string_value_to_type_value(new_value_as_string, old_type)
             except (AttributeError, ValueError) as e:
                 if issubclass(data_type, type(None)):
                     new_value = new_value_as_string
-                    logger.warning("New value '{}' stored as string, previous value '{}' of global variable '{}' was "
-                                   "of type '{}'".format(new_value, old_value, gv_name, type(old_value).__name__))
+                    logger.warning("New value '%s' stored as string, previous value '%s' of global variable '%s' was "
+                                   "of type '%s'", new_value, old_value, gv_name, type(old_value).__name__)
                 else:
-                    logger.warning("Restoring old value of global variable '{}': {}".format(gv_name, e))
+                    logger.warning("Restoring old value of global variable '%s': %s", gv_name, e)
                     return
         else:
             logger.error("Global variable '{}' with inconsistent value data type '{}' and data type '{}'".format(
@@ -272,8 +271,8 @@ class GlobalVariableManagerController(ListViewController):
                 new_value = new_data_type(old_value)
             except (ValueError, TypeError) as e:
                 new_value = new_data_type()
-                logger.warning("Old value '{}' of global variable '{}' could not be parsed to new type '{}' and is "
-                            "therefore resetted: {}".format(old_value, gv_name, new_data_type.__name__, e))
+                logger.warning("Old value '%s' of global variable '%s' could not be parsed to new type '%s' and is "
+                            "therefore resetted: %s", old_value, gv_name, new_data_type.__name__, e)
 
         # set value in global variable manager
         try:

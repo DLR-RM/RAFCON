@@ -56,7 +56,7 @@ class HierarchyState(ContainerState):
         """ This function covers the whole initialization routine before executing a hierarchy state.
         :return:
         """
-        logger.debug("Starting execution of {0}{1}".format(self, " (backwards)" if self.backward_execution else ""))
+        logger.debug("Starting execution of %s%s", self, " (backwards)" if self.backward_execution else "")
 
         # reset variables
         self.child_state = None
@@ -100,7 +100,7 @@ class HierarchyState(ContainerState):
                 if self.child_state and singleton.state_machine_execution_engine.breakpoint_manager.should_pause(
                         self.child_state
                 ):
-                    logger.info(f"Breakpoint hit: {self.child_state.name}")
+                    logger.info("Breakpoint hit: %s", self.child_state.name)
                     if self.last_child:
                         self.last_child.state_execution_status = StateExecutionStatus.WAIT_FOR_NEXT_STATE
                     singleton.state_machine_execution_engine.pause()
@@ -123,7 +123,7 @@ class HierarchyState(ContainerState):
                         singleton.state_machine_execution_engine.running_only_selected_state = False
                         break
                     elif self.last_transition and self.last_transition.from_outcome == -2:
-                        logger.debug("Execute preemption handling for '{0}'".format(self.child_state))
+                        logger.debug("Execute preemption handling for '%s'", self.child_state)
                     else:
                         break
                 elif execution_mode == StateMachineExecutionStatus.BACKWARD:

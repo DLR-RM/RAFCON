@@ -112,7 +112,7 @@ class StateSubstituteChooseLibraryDialog(RAFCONButtonDialog):
         super(StateSubstituteChooseLibraryDialog, self).destroy()
 
     def check_for_library_path(self, widget, response_id):
-        logger.info("check box is active: {}".format(self.widget_ctrl.keep_name))
+        logger.info("check box is active: %s", self.widget_ctrl.keep_name)
         if response_id == 1:
             logger.debug("Library substitute state as library triggered.")
             self.widget_ctrl.substitute_as_library_clicked(None, self.widget_ctrl.keep_name)
@@ -122,7 +122,7 @@ class StateSubstituteChooseLibraryDialog(RAFCONButtonDialog):
         elif response_id in [3, -4]:
             pass
         else:
-            logger.warning("Response id: {} is not considered".format(response_id))
+            logger.warning("Response id: %s is not considered", response_id)
             return
         self.destroy()
 

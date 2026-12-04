@@ -140,8 +140,7 @@ class GuiConfig(ObservableConfig):
                 if gtk_color.parse(color_code):
                     self.gtk_colors[color_name] = gtk_color.to_color()
                 else:
-                    self.logger.warning("Could not parse color with name '{}' and code '{}'".format(color_name,
-                                                                                                    color_code))
+                    self.logger.warning("Could not parse color with name '%s' and code '%s'", color_name, color_code)
 
         # Get color definitions
         colors_filename = "colors-dark.json" if dark_theme else "colors.json"
@@ -160,14 +159,13 @@ class GuiConfig(ObservableConfig):
                 if gtk_color.parse(color_code):
                     color = gtk_color.to_color()
                 else:
-                    self.logger.warning("Could not parse color with name '{}' and code '{}'".format(color_name,
-                                                                                                    color_code))
+                    self.logger.warning("Could not parse color with name '%s' and code '%s'", color_name, color_code)
                     continue
             elif color_code in self.colors:
                 color = self.gtk_colors[color_code]
                 color_code = self.gtk_colors[color_code]
             else:
-                self.logger.warning("Undefined color alias '{}' for color name '{}'".format(color_code, color_name))
+                self.logger.warning("Undefined color alias '%s' for color name '%s'", color_code, color_name)
                 continue
             self.gtk_colors[color_name] = color
             self.colors[color_name] = color_code

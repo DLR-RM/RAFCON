@@ -29,7 +29,7 @@ def setup_l10n(logger=None):
     try:
         locale.setlocale(locale.LC_ALL, '')
     except locale.Error as e:
-        logger and logger.warning("Cannot setup translations: {}".format(e))
+        logger and logger.warning("Cannot setup translations: %s", e)
 
     localedir = str(importlib_resources.files('rafcon') / 'locale')
 
@@ -63,7 +63,7 @@ def create_mo_files(logger):
         msgfmt_cmd = 'msgfmt -o {} {}'.format(mo_path, po_path)
         result = subprocess.call(msgfmt_cmd, shell=True)
         if result != 0:  # Compilation successful
-            logger.warning("Could not compile translation '{}'. RAFCON will not be available in this "
-                        "language.".format(lang))
+            logger.warning("Could not compile translation '%s'. RAFCON will not be available in this "
+                        "language.", lang)
         else:
-            logger.info("Sucessfully compiled '{}' translation file".format(lang))
+            logger.info("Sucessfully compiled '%s' translation file", lang)

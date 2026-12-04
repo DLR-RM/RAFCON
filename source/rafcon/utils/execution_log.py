@@ -63,7 +63,8 @@ def log_to_raw_structure(execution_history_items):
                     # this is a logical 'next' relationship
                     next_[prev_item_id] = k
             else:
-                logger.warning('HistoryItem is referring to a non-existing previous history item, HistoryItem was %s' % str(v))
+                logger.warning('HistoryItem is referring to a non-existing previous history item, '
+                               'HistoryItem was %s', str(v))
 
         rid = v['run_id']
         if rid in grouped_by_run_id:
@@ -119,7 +120,7 @@ def log_to_collapsed_structure(execution_history_items, throw_on_pickle_error=Tr
                     try:
                         execution_item[l] = item[l]
                     except KeyError:
-                        logger.warning("Key {} not in history start item".format(str(l)))
+                        logger.warning("Key %s not in history start item", str(l))
 
                 for l, default in [('semantic_data', {}),
                                      ('is_library', None),
@@ -143,7 +144,7 @@ def log_to_collapsed_structure(execution_history_items, throw_on_pickle_error=Tr
                 try:
                     execution_item[l] = item[l]
                 except KeyError:
-                    logger.warning("Key {} not in history start item".format(str(l)))
+                    logger.warning("Key %s not in history start item", str(l))
 
             for l, default in [('semantic_data', {}),
                                  ('is_library', None),
@@ -173,7 +174,8 @@ def log_to_collapsed_structure(execution_history_items, throw_on_pickle_error=Tr
                                         gitems[i]['call_type'] == 'CONTAINER' \
                                         for i in range(len(gitems))].index(True)]
                 except ValueError:
-                    logger.warning('Could not find a CallItem in run_id group %s\nThere will probably be log information missing on this execution branch!' % str(rid))
+                    logger.warning('Could not find a CallItem in run_id group %s\n'
+                                   'There will probably be log information missing on this execution branch!', str(rid))
                     call_item = dict(description=None,
                                      history_item_id=None,
                                      path_by_name=None,
@@ -196,7 +198,8 @@ def log_to_collapsed_structure(execution_history_items, throw_on_pickle_error=Tr
                                           gitems[i]['call_type'] == 'CONTAINER' \
                                           for i in range(len(gitems))].index(True)]
                 except ValueError:
-                    logger.warning('Could not find a ReturnItem in run_id group %s\nThere will probably be log information missing on this execution branch!' % str(rid))
+                    logger.warning('Could not find a ReturnItem in run_id group %s\n'
+                                   'There will probably be log information missing on this execution branch!', str(rid))
                     return_item = dict(history_item_id=None,
                                        outcome_name=None,
                                        outcome_id=None,

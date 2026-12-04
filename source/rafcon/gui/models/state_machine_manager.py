@@ -93,7 +93,7 @@ class StateMachineManagerModel(ModelMT):
                 with sm.modification_lock():
                     self.state_machines[sm_id] = StateMachineModel(sm)
                     from rafcon.gui.models.abstract_state import AbstractStateModel
-                    logger.verbose("Number of created state models {}".format(AbstractStateModel.state_counter))
+                    logger.verbose("Number of created state models %s", AbstractStateModel.state_counter)
                     self.selected_state_machine_id = sm_id
             else:
                 logger.error("Model of state machine {0} is supposed to not exist but the state machine object should."

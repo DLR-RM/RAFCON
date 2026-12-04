@@ -17,7 +17,7 @@ def execute_command_with_path_in_process(command, path, shell=False, cwd=None, l
     """
     if logger is None:
         logger = _logger
-    logger.debug("Opening path with command: {0} {1}".format(command, path))
+    logger.debug("Opening path with command: %s %s", command, path)
     # This splits the command in a matter so that the command gets called in a separate shell and thus
     # does not lock the window.
     args = shlex.split('{0} "{1}"'.format(command, path))
@@ -40,7 +40,7 @@ def execute_command_in_process(command, shell=False, cwd=None, logger=None):
     """
     if logger is None:
         logger = _logger
-    logger.debug("Run shell command: {0}".format(command))
+    logger.debug("Run shell command: %s", command)
     try:
         subprocess.Popen(command, shell=shell, cwd=cwd)
         return True
