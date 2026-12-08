@@ -44,6 +44,12 @@ class PreferencesWindowController(ExtendedController):
     TOGGLE_VISIBLE_STORAGE_ID = 4
     TEXT_EDITABLE_STORAGE_ID = 5
     TOGGLE_VALUE_STORAGE_ID = 6
+    CHOICE_VISIBLE_STORAGE_ID = 7
+
+    # Config keys whose value is chosen from a drop-down list instead of typed in
+    CONFIG_VALUE_CHOICES = {
+        'LOGGING_LEVEL': ['None'] + list(log.LOGGING_LEVEL_NAMES),
+    }
 
     def __init__(self, core_config_model, view, gui_config_model):
         assert isinstance(view, PreferencesWindowView)
@@ -54,10 +60,13 @@ class PreferencesWindowController(ExtendedController):
         self.gui_config_model = gui_config_model
         self.observe_model(gui_config_model)
 
-        # (config_key, config_value, text_visible, toggle_activatable, toggle_visible, text_editable, toggle_value)
-        self.core_list_store = Gtk.ListStore(GObject.TYPE_STRING, GObject.TYPE_STRING, bool, bool, bool, bool, bool)
+        # (config_key, config_value, text_visible, toggle_activatable, toggle_visible, text_editable, toggle_value,
+        #  choice_visible)
+        self.core_list_store = Gtk.ListStore(GObject.TYPE_STRING, GObject.TYPE_STRING, bool, bool, bool, bool, bool,
+                                             bool)
         self.library_list_store = Gtk.ListStore(GObject.TYPE_STRING, GObject.TYPE_STRING)
-        self.gui_list_store = Gtk.ListStore(GObject.TYPE_STRING, GObject.TYPE_STRING, bool, bool, bool, bool, bool)
+        self.gui_list_store = Gtk.ListStore(GObject.TYPE_STRING, GObject.TYPE_STRING, bool, bool, bool, bool, bool,
+                                            bool)
         self.shortcut_list_store = Gtk.ListStore(GObject.TYPE_STRING, GObject.TYPE_STRING)
 
         self._lib_counter = 0
@@ -86,6 +95,11 @@ class PreferencesWindowController(ExtendedController):
         self.view['core_config_value_renderer'].set_property('editable', True)
         self.view['core_config_value_renderer'].connect('edited', self._on_config_value_changed, self.core_config_model,
                                                         self.core_list_store)
+
+        choice_renderer = self.view['core_config_choice_renderer']
+        choice_renderer.set_property('editable', True)
+        choice_renderer.connect('editing-started', self._on_choice_editing_started, self.core_list_store)
+        choice_renderer.connect('edited', self._on_config_value_changed, self.core_config_model, self.core_list_store)
 
         self.view['gui_config_value_renderer'].set_property('editable', True)
         self.view['gui_config_value_renderer'].connect('edited', self._on_config_value_changed, self.gui_config_model,
@@ -240,11 +254,14 @@ class PreferencesWindowController(ExtendedController):
             if config_key in ignore_keys:
                 continue
             config_value = config_m.get_current_config_value(config_key)
-            # (config_key, text, text_visible, toggle_activatable, toggle_visible, text_editable, toggle_state)
-            if isinstance(config_value, bool):
-                list_store.append((str(config_key), str(config_value), False, True, True, False, config_value))
+            # (config_key, text, text_visible, toggle_activatable, toggle_visible, text_editable, toggle_state,
+            #  choice_visible)
+            if config_key in PreferencesWindowController.CONFIG_VALUE_CHOICES:
+                list_store.append((str(config_key), str(config_value), False, False, False, False, False, True))
+            elif isinstance(config_value, bool):
+                list_store.append((str(config_key), str(config_value), False, True, True, False, config_value, False))
             else:
-                list_store.append((str(config_key), str(config_value), True, False, False, True, config_value))
+                list_store.append((str(config_key), str(config_value), True, False, False, True, config_value, False))
 
     def update_core_config_list_store(self):
         """Create list store for the core configuration
@@ -561,6 +578,8 @@ class PreferencesWindowController(ExtendedController):
         """
         config_key = list_store[int(path)][self.KEY_STORAGE_ID]
         old_value = config_m.get_current_config_value(config_key, use_preliminary=True)
+        if config_key in self.CONFIG_VALUE_CHOICES and new_value == 'None':
+            new_value = None
 
         if old_value == new_value:
             return
@@ -585,6 +604,24 @@ class PreferencesWindowController(ExtendedController):
                     new_value = old_value
 
         config_m.set_preliminary_config_value(config_key, new_value)
+
+    def _on_choice_editing_started(self, renderer, editable, path, list_store):
+        """Fills the drop-down list with the allowed values of the config key in the edited row
+
+        :param Gtk.CellRendererCombo renderer: Cell renderer of the drop-down list
+        :param Gtk.CellEditable editable: The combo box shown while editing
+        :param path: Path of the row within the list store
+        :param Gtk.ListStore list_store: The list store of the tree view
+        """
+        config_key = list_store[int(path)][self.KEY_STORAGE_ID]
+        current_value = list_store[int(path)][self.VALUE_STORAGE_ID]
+        choices = Gtk.ListStore(GObject.TYPE_STRING)
+        for choice in self.CONFIG_VALUE_CHOICES.get(config_key, []):
+            choices.append((choice,))
+        editable.set_model(choices)
+        for row_num, row in enumerate(choices):
+            if row[0] == current_value:
+                editable.set_active(row_num)
 
     def _config_chooser_dialog(self, title_text, description):
         """Dialog to select which config shall be exported

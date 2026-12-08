@@ -73,6 +73,16 @@
                                     <attribute name="text">1</attribute>
                                   </attributes>
                                 </child>
+                                <child>
+                                  <object class="GtkCellRendererCombo" id="core_config_choice_renderer">
+                                    <property name="has_entry">False</property>
+                                    <property name="text_column">0</property>
+                                  </object>
+                                  <attributes>
+                                    <attribute name="visible">7</attribute>
+                                    <attribute name="text">1</attribute>
+                                  </attributes>
+                                </child>
                               </object>
                             </child>
                           </object>
