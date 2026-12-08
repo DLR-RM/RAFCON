@@ -73,7 +73,7 @@ def execute(self, inputs, outputs, gvm):
         return "aborted"
 
     option -= 1  # output numeration starts with 0, response id starts with 1
-    self.logger.debug("User decided: {0} => {1}".format(option, options[option]))
+    self.logger.debug("User decided: %s => %s", option, options[option])
     outputs['option'] = option
 
     return "done"

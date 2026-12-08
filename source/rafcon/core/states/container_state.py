@@ -170,7 +170,7 @@ class ContainerState(State):
         except (TypeError, KeyError):  # (Very) old state machines do not have a description field
             import traceback
             formatted_lines = traceback.format_exc().splitlines()
-            logger.warning("Erroneous description for state '{1}': {0}".format(formatted_lines[-1], dictionary['name']))
+            logger.warning("Erroneous description for state '%s': %s", dictionary['name'], formatted_lines[-1])
 
         if states:
             return state
@@ -320,8 +320,8 @@ class ContainerState(State):
                 else:
                     self.final_outcome = Outcome(-2, "preempted")
 
-                logger.debug("{0} of {1} not connected, using default transition to parental {2}".format(
-                    state.final_outcome, state, self.final_outcome))
+                logger.debug("%s of %s not connected, using default transition to parental %s",
+                             state.final_outcome, state, self.final_outcome)
                 return None
 
             # depending on the execution mode pause execution
@@ -329,13 +329,11 @@ class ContainerState(State):
             if execution_signal is StateMachineExecutionStatus.STOPPED:
                 # this will be caught at the end of the run method
                 self.last_child.state_execution_status = StateExecutionStatus.INACTIVE
-                logger.warning("State machine was stopped, while state {} waited for the next transition.".format(
-                    state.name
-                ))
+                logger.warning("State machine was stopped, while state %s waited for the next transition.", state.name)
                 return None
 
             # wait until the user connects the outcome of the state with a transition
-            logger.warning("Waiting for new transition at {1} of {0} ".format(state, state.final_outcome))
+            logger.warning("Waiting for new transition at %s of %s ", state.final_outcome, state)
             with self._transitions_cv:
                 self._transitions_cv.wait(3.0)
 
@@ -515,9 +513,8 @@ class ContainerState(State):
             removed_transitions = [t for transitions in list (ingoing_logical_destinations.values())[1:]
                                    for t in transitions]
             logger.warning("There is only one ingoing transition on a state possible. \n"
-                           "The following logic transition(s) are removed by 'group_states' (from state ID -> to state ID):\n{}"
-                           "".format('\n'.join(" '{}' -> '{}'".format(t.from_state, t.to_state)
-                                               for t in removed_transitions)))
+                           "The following logic transition(s) are removed by 'group_states' (from state ID -> to state ID):\n%s",
+                           '\n'.join(" '{}' -> '{}'".format(t.from_state, t.to_state) for t in removed_transitions))
         ingoing_transitions = None
         if len(ingoing_logical_destinations) > 0:
             ingoing_transitions = next(iter(ingoing_logical_destinations.items()))[1]
@@ -1558,8 +1555,7 @@ class ContainerState(State):
                                          format(output_name, data_port.data_type, type(value)))
                         elif value is None:
                             logger.warning(
-                                "The value of output port is 'None'. It has replaced with the default value.".
-                                format(output_name, data_port.data_type, type(value)))
+                                "The value of output port is 'None'. It has replaced with the default value.")
                     self.scoped_data[str(output_data_port_key) + state.state_id] = \
                         ScopedData(data_port.name, value, type(value), state.state_id, OutputDataPort, parent=self)
 
@@ -1673,11 +1669,11 @@ class ContainerState(State):
                         else:
                             if not self.backward_execution:
                                 logger.debug(
-                                    "Output data with name {0} of state {1} was not found in the scoped data "
-                                    "of state {2}. Thus the state did not write onto this output. "
-                                    "This can mean a state machine design error.".format(
-                                        str(output_name), str(self.states[data_flow.from_state].get_path()),
-                                        self.get_path()))
+                                    "Output data with name %s of state %s was not found in the scoped data "
+                                    "of state %s. Thus the state did not write onto this output. "
+                                    "This can mean a state machine design error.",
+                                    str(output_name), str(self.states[data_flow.from_state].get_path()),
+                                    self.get_path())
             if actual_value_was_written:
                 output_dict[output_name] = actual_value
 

@@ -64,7 +64,7 @@ class PublisherHandle():
                                                    access_key=access_key)
             if self.pub_topic in ros_publishers:
                 self.pub, self.lock = ros_publishers[self.pub_topic]
-                self.rafcon.logger.info(f"Using existing publisher '{self.pub_topic}'")
+                self.rafcon.logger.info("Using existing publisher '%s'", self.pub_topic)
             else:
                 self.pub = self.node.create_publisher(self.pub_msg_def,
                                                       self.pub_topic,
@@ -77,7 +77,7 @@ class PublisherHandle():
                                       per_reference=True,
                                       access_key=access_key)
                 self.rafcon.logger.info(
-                    f"Created new publisher '{self.pub_topic}' and saved to GVM"
+                    "Created new publisher '%s' and saved to GVM", self.pub_topic
                 )
         finally:
             self.gvm.unlock_variable(dict_name, access_key)
@@ -122,8 +122,7 @@ class PublisherHandle():
     def publish_msg(self):
         try:
             self.pub.publish(self.pub_msg)
-            self.rafcon.logger.info(f"ROS: published on '{self.pub_topic}': "\
-                                    f"{self.replace_chars(self.pub_msg)}")
+            self.rafcon.logger.info("ROS: published on '%s': %s", self.pub_topic, self.replace_chars(self.pub_msg))
             return "success"
         except Exception as error:
             self.rafcon.logger.error(str(error))
@@ -142,7 +141,7 @@ class PublisherHandle():
                                                    access_key=access_key)
             if self.pub_topic in ros_publishers:
                 del ros_publishers[self.pub_topic]
-                self.rafcon.logger.info(f"Removing existing publisher '{self.pub_topic}'")
+                self.rafcon.logger.info("Removing existing publisher '%s'", self.pub_topic)
         finally:
             self.gvm.unlock_variable(dict_name, access_key)
 

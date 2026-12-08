@@ -53,8 +53,8 @@ def negative_check_for_model_in_expected_future_models(target_state_m, model, ms
         with_logger = logger
     # check that the model in the list expected_future_model was used
     if model in target_state_m.expected_future_models:
-        with_logger.warning("{0} -> still in is: {1} Please inform the developer how to reproduce this."
-                            "".format(msg, model))
+        with_logger.warning("%s -> still in is: %s Please inform the developer how to reproduce this."
+                            "", msg, model)
         if delete:
             target_state_m.expected_future_models.remove(model)
         return False
@@ -77,8 +77,8 @@ def check_expected_future_model_list_is_empty(target_state_m, msg, delete=True, 
         with_logger = logger
     # check that the model in the list expected_future_model was used
     if target_state_m.expected_future_models:
-        with_logger.warning("{0} -> still in are: {1} Please inform the developer how to reproduce this."
-                            "".format(msg, target_state_m.expected_future_models))
+        with_logger.warning("%s -> still in are: %s Please inform the developer how to reproduce this."
+                            "", msg, target_state_m.expected_future_models)
         if delete:
             target_state_m.expected_future_models.clear()
         return False
@@ -97,7 +97,7 @@ def update_models_recursively(state_m, expected=True):
     if isinstance(state_m, LibraryStateModel):
         if not state_m.state_copy_initialized:
             if not expected:
-                logger.warning("State {0} generates unexpected missing state copy models.".format(state_m))
+                logger.warning("State %s generates unexpected missing state copy models.", state_m)
             state_m.recursive_generate_models(load_meta_data=False)
             import rafcon.gui.helpers.meta_data as gui_helper_meta_data
             gui_helper_meta_data.scale_library_content(state_m)
@@ -163,7 +163,7 @@ def create_new_state_from_state_with_type(source_state, target_state_class):
         # -> because switch from Barrier, Preemptive or Hierarchy has always different rules
         state_transitions = {}
         state_start_state_id = None
-        logger.info("Type change from %s to %s" % (type(source_state).__name__, target_state_class.__name__))
+        logger.info("Type change from %s to %s", type(source_state).__name__, target_state_class.__name__)
 
         # decider state is removed because it is unique for BarrierConcurrencyState
         if isinstance(source_state, BarrierConcurrencyState):
@@ -394,7 +394,7 @@ def change_state_type(state_m, target_class):
             if state_element_m.core_element:
                 state_element_m.core_element.destroy(recursive=True)
             else:
-                logger.verbose("Multiple calls of destroy {0}".format(state_element_m))
+                logger.verbose("Multiple calls of destroy %s", state_element_m)
         state_element_m.prepare_destruction()
 
     old_state_m.action_signal.emit(ActionSignalMsg(action=action_type, origin='model',
@@ -438,16 +438,16 @@ def prepare_state_m_for_insert_as(state_m_to_insert, previous_state_size):
                 factor = (min(*factor), min(*factor))
                 gui_helper_meta_data.resize_state_meta(state_m_to_insert, factor)
             else:
-                logger.debug("For insert as template of {0} no resize of state meta data is performed because "
-                             "the meta data has empty fields.".format(state_m_to_insert))
+                logger.debug("For insert as template of %s no resize of state meta data is performed because "
+                             "the meta data has empty fields.", state_m_to_insert)
 
         # library state is not resize because its ports became resized indirectly -> see was resized flag
         elif not isinstance(state_m_to_insert, LibraryStateModel):
             raise TypeError("For insert as template of {0} no resize of state meta data is performed because "
                             "state model type is not ContainerStateModel or StateModel".format(state_m_to_insert))
     else:
-        logger.info("For insert as template of {0} no resize of state meta data is performed because the meta data has "
-                    "empty fields.".format(state_m_to_insert))
+        logger.info("For insert as template of %s no resize of state meta data is performed because the meta data has "
+                    "empty fields.", state_m_to_insert)
 
 
 def insert_state_as(target_state_m, state, as_template):
@@ -558,13 +558,13 @@ def substitute_state(target_state_m, state_m_to_insert, as_template=False):
                 action_parent_m.get_transition_m(t_id).meta = t_meta
                 changed_models.append(action_parent_m.get_transition_m(t_id))
             elif t_id in action_parent_m.state.substitute_state.__func__.re_create_io_going_t_ids:
-                logger.warning("Transition model with id {0} to set meta data could not be found.".format(t_id))
+                logger.warning("Transition model with id %s to set meta data could not be found.", t_id)
         for df_id, df_meta in tmp_meta_data['data_flows'].items():
             if action_parent_m.get_data_flow_m(df_id) is not None:
                 action_parent_m.get_data_flow_m(df_id).meta = df_meta
                 changed_models.append(action_parent_m.get_data_flow_m(df_id))
             elif df_id in action_parent_m.state.substitute_state.__func__.re_create_io_going_df_ids:
-                logger.warning("Data flow model with id {0} to set meta data could not be found.".format(df_id))
+                logger.warning("Data flow model with id %s to set meta data could not be found.", df_id)
 
         msg = ActionSignalMsg(action='substitute_state', origin='model', action_parent_m=action_parent_m,
                               affected_models=changed_models, after=True, result=e)
@@ -773,7 +773,7 @@ def ungroup_state(state_m):
 def toggle_show_content_flag_of_library_state_model(state_m):
     if not isinstance(state_m, LibraryStateModel):
         logger.warning("The show content is only available for LibraryStateModel instances and can not be toggled for"
-                       "{0}".format(state_m))
+                       "%s", state_m)
         return
 
     if state_m.state.get_next_upper_library_root_state() is not None:

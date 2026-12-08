@@ -5,7 +5,7 @@ authors = [
     {name = "Franz Steinmetz <franz.steinmetz@dlr.de"},
 ]
 license = {text = "EPL-1.0"}
-requires-python = ">=3.9,<4.0"
+requires-python = ">=3.10,<4.0"
 dependencies = [
     "yaml_configuration (>=0.2.5,<0.3.0)",
     "numpy (>=1.23,<3.0)",

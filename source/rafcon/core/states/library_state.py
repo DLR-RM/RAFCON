@@ -95,8 +95,8 @@ class LibraryState(State):
             self.library_path = new_library_path
             # TODO this should trigger the marked_dirty of the state machine to become true
             logger.info("Changing information about location of library")
-            logger.info("Old library name '{0}' was located at {1}".format(library_name, library_path))
-            logger.info("New library name '{0}' is located at {1}".format(new_library_name, new_library_path))
+            logger.info("Old library name '%s' was located at %s", library_name, library_path)
+            logger.info("New library name '%s' is located at %s", new_library_name, new_library_path)
 
         lib_version, state_copy = library_manager.get_library_state_copy_instance(self.lib_os_path)
         if not str(lib_version) == version and not str(lib_version) == "None":
@@ -235,7 +235,7 @@ class LibraryState(State):
             if self.state_copy:
                 self.state_copy.destroy(recursive)
             else:
-                logger.verbose("Multiple calls of destroy {0}".format(self))
+                logger.verbose("Multiple calls of destroy %s", self)
             self._state_copy = None
 
     def run(self):
@@ -245,14 +245,14 @@ class LibraryState(State):
         :return:
         """
         self.state_execution_status = StateExecutionStatus.ACTIVE
-        logger.debug("Entering library state '{0}' with name '{1}'".format(self.library_name, self.name))
+        logger.debug("Entering library state '%s' with name '%s'", self.library_name, self.name)
         self.state_copy._run_id = self._run_id
         self.state_copy.input_data = self.input_data
         self.state_copy.output_data = self.output_data
         self.state_copy.execution_history = self.execution_history
         self.state_copy.backward_execution = self.backward_execution
         self.state_copy.run()
-        logger.debug("Exiting library state '{0}' with name '{1}'".format(self.library_name, self.name))
+        logger.debug("Exiting library state '%s' with name '%s'", self.library_name, self.name)
         self.state_execution_status = StateExecutionStatus.WAIT_FOR_NEXT_STATE
         self.finalize(self.state_copy.final_outcome)
 

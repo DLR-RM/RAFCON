@@ -63,6 +63,54 @@ complex use cases. RAFCON is not a tool for holding complex data, so don't try t
 
 See also :ref:`How does preemption work? How do I implement preemptable states correctly? <faq_preemption>`
 
+.. _faq_gvm:
+
+How to make working with GVM thread safe?
+"""""""""""""""""""""""""""""""""""""""""
+
+The global variable manager (GVM) executes all calls in a thread safe manner. The interaction with
+the GVM from rafcon side has impact on the intended behavior.
+
+If a variable lock is not specified manually with ``access_key = gvm.lock_variable(key, block=True)``,
+calls like ``gvm.get_variable()`` or ``gvm.set_variable()`` lock internally, but only for the single call.
+After the call, the variable is unlocked again. 
+
+This matters as soon as one state reads a variable and writes it back, e.g. to increment a counter or set a flag. Between
+``get_variable()`` and ``set_variable()`` another state, running in parallel, can write to the same variable.
+If this happens, this update is lost. It get's overwritten by the first threads ``set_variaböe()``. To prevent this,
+lock the variable for the whole sequence and release the lock in a ``finally`` block, so that it is also released
+if an exception occurs:
+ 
+.. code-block:: python
+ 
+    def execute(self, inputs, outputs, gvm):
+        access_key = gvm.lock_variable("counter", block=True)
+        try:
+            value = gvm.get_locked_variable("counter", access_key)
+            gvm.set_locked_variable("counter", access_key, value + 1)
+        finally:
+            gvm.unlock_variable("counter", access_key)
+        return "success"
+
+Without the ``finally`` block, an exception between locking and unlocking leaves the variable locked forever, and
+every other state accessing it will wait infinitely.
+
+Further recommendations:
+ 
+* **Always pass** ``block=True`` **to** ``lock_variable()``. By default (``block=False``) it does not wait if the
+  variable is already locked, but returns ``False`` instead of an access key. Code that does not check the return
+  value then continues without holding the lock.
+* **Variables stored by reference** (``per_reference=True``): ``get_variable(key, per_reference=True)`` returns the
+  shared object itself. Changes to that object (``my_dict["a"] = 1``, ``my_list.append(x)``) bypass the GVM
+  completely. Only modify such objects while holding the lock and passing an access_key (as shown above), or store variables by value (the
+  default).
+* **Do not read a variable with** ``$key`` **as input port default while you hold its lock yourself.** The
+  default value is read without an access key, so the state waits until the variable is unlocked. If the unlock
+  happens only later in the same execution flow, the state machine hangs. Instead, pass the access key to the
+  reading state via a data flow and read the value with ``gvm.get_locked_variable(key, access_key)``.
+
+
+
 .. _faq_execution_control:
 
 How does execution control – including stepping mode – work?

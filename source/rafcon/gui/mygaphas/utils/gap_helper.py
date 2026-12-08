@@ -113,7 +113,7 @@ def create_new_connection(from_port_m, to_port_m):
         return add_data_flow_to_state(from_port_m, to_port_m, add_data_port=True)
     # Both ports are not None
     elif from_port_m and to_port_m:
-        logger.warning("Connection of non-compatible ports: {0} and {1}".format(type(from_port_m), type(to_port_m)))
+        logger.warning("Connection of non-compatible ports: %s and %s", type(from_port_m), type(to_port_m))
 
     return False
 

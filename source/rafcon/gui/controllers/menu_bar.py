@@ -96,8 +96,8 @@ class MenuBarController(ExtendedController):
         for key in ['E', 'F', 'V', 'X', 'H', 'e', 'f', 'v', 'x', 'h']:
             if '<Alt>' + key in shortcut_key_patterns:
                 dict_pair = {k: v for k, v_list in shortcut_dict.items() for v in v_list if '<Alt>' + key == v}
-                logger.warning("Your current shortcut {0} is not working because a menu-bar access key "
-                               "is overwriting it.".format(dict_pair))
+                logger.warning("Your current shortcut %s is not working because a menu-bar access key "
+                               "is overwriting it.", dict_pair)
 
     def register_view(self, view):
         """Called when the View was registered"""

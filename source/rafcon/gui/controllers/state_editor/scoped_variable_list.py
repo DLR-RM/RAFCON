@@ -59,7 +59,7 @@ class ScopedVariableListController(ListViewController):
         if self.model.get_state_machine_m() is not None:
             self.observe_model(self.model.get_state_machine_m())
         else:
-            logger.warning("State model has no state machine model -> state model: {0}".format(self.model))
+            logger.warning("State model has no state machine model -> state model: %s", self.model)
 
     @staticmethod
     def get_new_list_store():
@@ -137,7 +137,7 @@ class ScopedVariableListController(ListViewController):
                 if scoped_var_ids:
                     self.select_entry(scoped_var_ids[self.model.state])
             except ValueError as e:
-                logger.warning("The scoped variable couldn't be added: {0}".format(e))
+                logger.warning("The scoped variable couldn't be added: %s", e)
                 return False
 
             return True

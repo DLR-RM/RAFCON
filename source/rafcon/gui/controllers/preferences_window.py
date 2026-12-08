@@ -388,11 +388,11 @@ class PreferencesWindowController(ExtendedController):
                 if config_type == "SM_CONFIG":
                     del config_dict["TYPE"]
                     self.core_config_model.update_config(config_dict, config_file)
-                    logger.info("Imported Core Config from {0}".format(config_file))
+                    logger.info("Imported Core Config from %s", config_file)
                 elif config_type == "GUI_CONFIG":
                     del config_dict["TYPE"]
                     self.gui_config_model.update_config(config_dict, config_file)
-                    logger.info("Imported GUI Config from {0}".format(config_file))
+                    logger.info("Imported GUI Config from %s", config_file)
                 else:
                     logger.error("{0} is not a valid config file".format(config_file))
             elif response == Gtk.ResponseType.CANCEL:
@@ -438,7 +438,7 @@ class PreferencesWindowController(ExtendedController):
                     config_copy.path = self._last_path
                     try:
                         config_copy.save_configuration()
-                        logger.info("Configuration exported to {}" .format(config_file))
+                        logger.info("Configuration exported to %s", config_file)
                     except IOError:
                         logger.error("Cannot open file '{}' for writing".format(config_file))
             elif response == Gtk.ResponseType.CANCEL:
@@ -591,7 +591,7 @@ class PreferencesWindowController(ExtendedController):
             elif new_value in ["False", "false"]:
                 new_value = False
             else:
-                logger.warning("'{}' must be a boolean value".format(config_key))
+                logger.warning("'%s' must be a boolean value", config_key)
                 new_value = old_value
         elif isinstance(old_value, (int, float)):
             try:
@@ -600,7 +600,7 @@ class PreferencesWindowController(ExtendedController):
                 try:
                     new_value = float(new_value)
                 except ValueError:
-                    logger.warning("'{}' must be a numeric value".format(config_key))
+                    logger.warning("'%s' must be a numeric value", config_key)
                     new_value = old_value
 
         config_m.set_preliminary_config_value(config_key, new_value)

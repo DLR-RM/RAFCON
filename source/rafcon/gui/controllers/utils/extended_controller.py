@@ -98,7 +98,7 @@ class ExtendedController(Controller):
             else:
                 if with_print:
                     logger.warning(
-                        "{0} could not find cild_ctrl_identifier '{1}' ".format(actual_ctrl, child_ctrl_identifier))
+                        "%s could not find cild_ctrl_identifier '%s' ", actual_ctrl, child_ctrl_identifier)
                 return None
 
         return actual_ctrl
@@ -205,9 +205,9 @@ class ExtendedController(Controller):
             self.view = None
             self.observable_to_methods.clear()
         else:
-            logger.warning("The controller {0} seems to be destroyed before the view was fully initialized. {1} "
-                           "Check if you maybe do not call {2} or there exist most likely threading problems."
-                           "".format(self.__class__.__name__, self.model, ExtendedController.register_view))
+            logger.warning("The controller %s seems to be destroyed before the view was fully initialized. %s "
+                           "Check if you maybe do not call %s or there exist most likely threading problems."
+                           "", self.__class__.__name__, self.model, ExtendedController.register_view)
 
     def observe_model(self, model):
         """Make this model observable within the controller
