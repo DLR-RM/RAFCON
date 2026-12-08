@@ -72,13 +72,14 @@ The global variable manager (GVM) executes all calls in a thread safe manner. Th
 the GVM from rafcon side has impact on the intended behavior.
 
 If a variable lock is not specified manually with ``access_key = gvm.lock_variable(key, block=True)``,
-calls like ``gvm.get_variable()`` or ``gvm.set_variable()`` lock internally but one for the single call.
+calls like ``gvm.get_variable()`` or ``gvm.set_variable()`` lock internally, but only for the single call.
 After the call, the variable is unlocked again. 
 
-This matters as soon as one state reads a variable and writes it back, e.g. to increment a counter. Between
-``get_variable()`` and ``set_variable()`` another state running in parallel can write to the same variable, and
-its update is lost. To prevent this, lock the variable for the whole sequence and release the lock in a
-``finally`` block, so that it is also released if an exception occurs:
+This matters as soon as one state reads a variable and writes it back, e.g. to increment a counter or set a flag. Between
+``get_variable()`` and ``set_variable()`` another state, running in parallel, can write to the same variable.
+If this happens, this update is lost. It get's overwritten by the first threads ``set_variaböe()``. To prevent this,
+lock the variable for the whole sequence and release the lock in a ``finally`` block, so that it is also released
+if an exception occurs:
  
 .. code-block:: python
  
@@ -92,7 +93,7 @@ its update is lost. To prevent this, lock the variable for the whole sequence an
         return "success"
 
 Without the ``finally`` block, an exception between locking and unlocking leaves the variable locked forever, and
-every other state accessing it will wait indefinitely.
+every other state accessing it will wait infinitely.
 
 Further recommendations:
  
