@@ -68,6 +68,8 @@ class LibraryManager(Observable):
         self._open_group_of_state_machines = False
         self._skip_all_broken_libraries = False
         self._show_dialog = True
+        self._save_tick = 0
+        self._saved_at_tick = {}   # realpath of state machine folder -> tick of last save
 
     @property
     def show_dialog(self):
@@ -460,3 +462,18 @@ class LibraryManager(Observable):
         library_file_system_path = self.get_os_path_to_library(library_path, library_name)[0]
         shutil.rmtree(library_file_system_path)
         self.refresh_libraries()
+
+    @property
+    def current_tick(self):
+        return self._save_tick
+
+    def notify_state_machine_saved(self, path):
+        """Called after any state machine was saved to path."""
+        self._save_tick += 1
+        self._saved_at_tick[os.path.realpath(path)] = self._save_tick
+
+    def changed_since(self, lib_os_path, tick):
+        """True if the state machine at lib_os_path was saved after the given tick."""
+        if not lib_os_path:
+            return False
+        return self._saved_at_tick.get(os.path.realpath(lib_os_path), 0) > tick

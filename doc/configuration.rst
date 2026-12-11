@@ -242,6 +242,8 @@ A typical config file looks like this:
     # 300 is equal to glib.PRIORITY_LOW which is is lower than the default gtk priority
     LOGGING_CONSOLE_GTK_PRIORITY: 300
 
+    CHECK_OUTDATED_LIBRARIES_ON_START: True
+
     SHORTCUTS:
         abort: Escape
         add: <Control>A
@@ -587,6 +589,10 @@ LOGGING\_CONSOLE\_GTK\_PRIORITY:
   | Default: 300
   | Unit: Priority
   | Sets the priority of logging anything to the console widget. The lower the number, the higher the priority. If the priority is too high, than the GUI will lag during execution, as the console widget will than slow down the rendering of gaphas / OpenGL
+
+CHECK\_OUTDATED\_LIBRARIES\_ON\_START:
+  | Default: ``True``
+  | Ask before starting a state machine that contains library states which were changed after the state machine was loaded.
 
 SHORTCUTS
   | Type: dict

@@ -38,6 +38,7 @@ from rafcon.gui.models.abstract_state import AbstractStateModel
 from rafcon.gui.runtime_config import global_runtime_config
 from rafcon.gui.utils import constants
 from rafcon.gui.utils.dialog import RAFCONButtonDialog
+from rafcon.gui.utils.outdated_libraries import confirm_start_despite_outdated_libraries
 from rafcon.gui.views.preferences_window import PreferencesWindowView
 from rafcon.gui.views.main_window import MainWindowView
 from rafcon.gui.views.utils.about_dialog import AboutDialogView
@@ -674,10 +675,23 @@ class MenuBarController(ExtendedController):
     ######################################################
 
     def on_start_activate(self, widget, data=None):
+        # Check if the root_state should be reloaded due to changed libraries
+        # TODO: check for all starts whether correct state machine is checked
+        if not confirm_start_despite_outdated_libraries(
+                get_state_machine=self._get_selected_state_machine,
+                refresh_callback=lambda: self.on_refresh_selected_activate(None)):
+            return
+
         self.state_machine_execution_engine.start(self.model.selected_state_machine_id)
 
     def on_start_from_selected_state_activate(self, widget, data=None):
+        # Check if the root_state should be reloaded due to changed libraries
+        if not confirm_start_despite_outdated_libraries(
+                get_state_machine=self._get_selected_state_machine,
+                refresh_callback=lambda: self.on_refresh_selected_activate(None)):
+            return
         logger.debug("Run from selected state ...")
+
         selection = gui_singletons.state_machine_manager_model.get_selected_state_machine_model().selection
         if len(selection.states) != 1:
             logger.error("Exactly one state must be selected!")
@@ -686,7 +700,13 @@ class MenuBarController(ExtendedController):
                                                       selection.get_selected_state().state.get_path())
 
     def on_run_selected_state_activate(self, widget, data=None):
+        # Check if the root_state should be reloaded due to changed libraries
+        if not confirm_start_despite_outdated_libraries(
+                get_state_machine=self._get_selected_state_machine,
+                refresh_callback=lambda: self.on_refresh_selected_activate(None)):
+            return
         logger.debug("Run selected state ...")
+
         selection = gui_singletons.state_machine_manager_model.get_selected_state_machine_model().selection
         if len(selection.states) != 1:
             logger.error("Exactly one state must be selected!")
@@ -695,7 +715,13 @@ class MenuBarController(ExtendedController):
                                                                    self.model.selected_state_machine_id)
 
     def on_run_only_selected_state_activate(self, widget, data=None):
+        # Check if the current selected state should be reloaded due to changed libraries
+        if not confirm_start_despite_outdated_libraries(
+                get_state_machine=self._get_selected_state_machine,
+                refresh_callback=lambda: self.on_refresh_selected_activate(None)):
+            return
         logger.debug("Only run selected state ...")
+
         selection = gui_singletons.state_machine_manager_model.get_selected_state_machine_model().selection
         if len(selection.states) != 1:
             logger.error("Exactly one state must be selected!")
@@ -727,6 +753,11 @@ class MenuBarController(ExtendedController):
         self.state_machine_execution_engine.backward_step()
 
     def on_run_to_selected_state_activate(self, widget, data=None):
+        # Check if the root_state should be reloaded due to changed libraries
+        if not confirm_start_despite_outdated_libraries(
+                get_state_machine=self._get_selected_state_machine,
+                refresh_callback=lambda: self.on_refresh_selected_activate(None)):
+            return
         logger.debug("Run to selected state ...")
 
         selection = gui_singletons.state_machine_manager_model.get_selected_state_machine_model().selection

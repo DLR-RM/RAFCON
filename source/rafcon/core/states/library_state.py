@@ -86,6 +86,10 @@ class LibraryState(State):
         if global_config.get_config_value("RAISE_ERROR_ON_MISSING_LIBRARY_STATES", False):
             allow_user_interaction = False
 
+        # take the tick before the library is loaded from disk to prevent missing changes when
+        # another library is saved during loading
+        self._loaded_at_tick = library_manager.current_tick
+
         lib_os_path, new_library_path, new_library_name = \
             library_manager.get_os_path_to_library(library_path, library_name, allow_user_interaction)
         self.lib_os_path = lib_os_path
@@ -606,3 +610,8 @@ class LibraryState(State):
             current_library_hierarchy_depth += 1
             library_root_state = library_root_state.parent.get_next_upper_library_root_state()
         return current_library_hierarchy_depth
+
+    @property
+    def is_outdated(self):
+        """True if the library was saved after this LibraryState was loaded."""
+        return library_manager.changed_since(self.lib_os_path, self._loaded_at_tick)

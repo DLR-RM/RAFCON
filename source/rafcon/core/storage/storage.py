@@ -188,6 +188,10 @@ def save_state_machine_to_path(state_machine, base_path, delete_old_state_machin
         if state_machine.marked_dirty and not as_copy:
             state_machine.marked_dirty = False
         logger.debug("State machine with id %s was saved at %s", state_machine.state_machine_id, base_path)
+
+        # Remember the save so LibraryStates that were loaded earlier can detect that they are outdated
+        from rafcon.core.singleton import library_manager
+        library_manager.notify_state_machine_saved(base_path)
     except Exception:
         raise
     finally:
