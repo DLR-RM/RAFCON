@@ -469,8 +469,12 @@ class LibraryManager(Observable):
 
     def notify_state_machine_saved(self, path):
         """Called after any state machine was saved to path."""
+        real_path = os.path.realpath(path)
         self._save_tick += 1
-        self._saved_at_tick[os.path.realpath(path)] = self._save_tick
+        self._saved_at_tick[real_path] = self._save_tick
+        # new library states must not be created from the outdated cached version
+        for cached_path in [p for p in self._loaded_libraries if os.path.realpath(p) == real_path]:
+            del self._loaded_libraries[cached_path]
 
     def changed_since(self, lib_os_path, tick):
         """True if the state machine at lib_os_path was saved after the given tick."""

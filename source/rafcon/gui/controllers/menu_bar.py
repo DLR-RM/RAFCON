@@ -404,6 +404,32 @@ class MenuBarController(ExtendedController):
         self.registered_shortcut_callbacks[action].append(callback)
         self.shortcut_manager.add_callback_for_action(action, callback)
 
+    def _get_selected_state_machine(self):
+        selected_state_machine_m = self.model.get_selected_state_machine_model()
+        return selected_state_machine_m.state_machine if selected_state_machine_m else None
+
+    def _get_root_state_to_check(self):
+        state_machine = self._get_selected_state_machine()
+        return state_machine.root_state if state_machine else None
+
+    def _get_state_to_check_by_path(self, path):
+        state_machine = self._get_selected_state_machine()
+        return state_machine.get_state_by_path(path, as_check=True) if state_machine else None
+
+    @staticmethod
+    def _get_path_of_single_selected_state():
+        """Returns the path of the selected state or None, if not exactly one state is selected"""
+        selection = gui_singletons.state_machine_manager_model.get_selected_state_machine_model().selection
+        if len(selection.states) != 1:
+            logger.error("Exactly one state must be selected!")
+            return None
+        return selection.get_selected_state().state.get_path()
+
+    def _confirm_start(self, get_state_to_check):
+        return confirm_start_despite_outdated_libraries(
+            get_state_to_check=get_state_to_check,
+            refresh_callback=lambda: self.on_refresh_selected_activate(None))
+
     ######################################################
     # menu bar functionality - File
     ######################################################
@@ -676,60 +702,45 @@ class MenuBarController(ExtendedController):
 
     def on_start_activate(self, widget, data=None):
         # Check if the root_state should be reloaded due to changed libraries
-        # TODO: check for all starts whether correct state machine is checked
-        if not confirm_start_despite_outdated_libraries(
-                get_state_machine=self._get_selected_state_machine,
-                refresh_callback=lambda: self.on_refresh_selected_activate(None)):
+        if not self._confirm_start(self._get_root_state_to_check):
             return
-
         self.state_machine_execution_engine.start(self.model.selected_state_machine_id)
 
     def on_start_from_selected_state_activate(self, widget, data=None):
-        # Check if the root_state should be reloaded due to changed libraries
-        if not confirm_start_despite_outdated_libraries(
-                get_state_machine=self._get_selected_state_machine,
-                refresh_callback=lambda: self.on_refresh_selected_activate(None)):
+        # Path is determined first, as a refresh of the state machine resets the selection
+        path = self._get_path_of_single_selected_state()
+        if path is None:
             return
+        # Check if the root_state should be reloaded due to changed libraries
+        if not self._confirm_start(self._get_root_state_to_check):
+            return
+        
         logger.debug("Run from selected state ...")
+        self.state_machine_execution_engine.start(self.model.selected_state_machine_id, path)
 
-        selection = gui_singletons.state_machine_manager_model.get_selected_state_machine_model().selection
-        if len(selection.states) != 1:
-            logger.error("Exactly one state must be selected!")
-        else:
-            self.state_machine_execution_engine.start(self.model.selected_state_machine_id,
-                                                      selection.get_selected_state().state.get_path())
-
-    def on_run_selected_state_activate(self, widget, data=None):
-        # Check if the root_state should be reloaded due to changed libraries
-        if not confirm_start_despite_outdated_libraries(
-                get_state_machine=self._get_selected_state_machine,
-                refresh_callback=lambda: self.on_refresh_selected_activate(None)):
+    def on_run_selected_state_activate(self, widget, data=None): 
+        # Path is determined first, as a refresh of the state machine resets the selection
+        path = self._get_path_of_single_selected_state()
+        if path is None:
             return
+        # Check if the root_state should be reloaded due to changed libraries
+        if not self._confirm_start(self._get_root_state_to_check):
+            return
+        
         logger.debug("Run selected state ...")
-
-        selection = gui_singletons.state_machine_manager_model.get_selected_state_machine_model().selection
-        if len(selection.states) != 1:
-            logger.error("Exactly one state must be selected!")
-        else:
-            self.state_machine_execution_engine.run_selected_state(selection.get_selected_state().state.get_path(),
-                                                                   self.model.selected_state_machine_id)
+        self.state_machine_execution_engine.run_selected_state(path, self.model.selected_state_machine_id)
 
     def on_run_only_selected_state_activate(self, widget, data=None):
-        # Check if the current selected state should be reloaded due to changed libraries
-        if not confirm_start_despite_outdated_libraries(
-                get_state_machine=self._get_selected_state_machine,
-                refresh_callback=lambda: self.on_refresh_selected_activate(None)):
+        # Path is determined first, as a refresh of the state machine resets the selection
+        path = self._get_path_of_single_selected_state()
+        if path is None:
             return
+        # Check if the current selected state should be reloaded due to changed libraries
+        if not self._confirm_start(partial(self._get_state_to_check_by_path, path)):
+            return
+        
         logger.debug("Only run selected state ...")
-
-        selection = gui_singletons.state_machine_manager_model.get_selected_state_machine_model().selection
-        if len(selection.states) != 1:
-            logger.error("Exactly one state must be selected!")
-        else:
-            self.state_machine_execution_engine.run_only_selected_state(
-                selection.get_selected_state().state.get_path(),
-                self.model.selected_state_machine_id
-            )
+        self.state_machine_execution_engine.run_only_selected_state(path, self.model.selected_state_machine_id)
 
     def on_pause_activate(self, widget, data=None):
         self.state_machine_execution_engine.pause()
@@ -738,6 +749,9 @@ class MenuBarController(ExtendedController):
         self.state_machine_execution_engine.stop()
 
     def on_step_mode_activate(self, widget, data=None):
+        # Check if the root_state should be reloaded due to changed libraries
+        if not self._confirm_start(self._get_root_state_to_check):
+            return
         self.state_machine_execution_engine.step_mode(self.model.selected_state_machine_id)
 
     def on_step_into_activate(self, widget, data=None):
@@ -753,19 +767,16 @@ class MenuBarController(ExtendedController):
         self.state_machine_execution_engine.backward_step()
 
     def on_run_to_selected_state_activate(self, widget, data=None):
-        # Check if the root_state should be reloaded due to changed libraries
-        if not confirm_start_despite_outdated_libraries(
-                get_state_machine=self._get_selected_state_machine,
-                refresh_callback=lambda: self.on_refresh_selected_activate(None)):
+        # Path is determined first, as a refresh of the state machine resets the selection
+        path = self._get_path_of_single_selected_state()
+        if path is None:
             return
+        # Check if the root_state should be reloaded due to changed libraries
+        if not self._confirm_start(self._get_root_state_to_check):
+            return
+        
         logger.debug("Run to selected state ...")
-
-        selection = gui_singletons.state_machine_manager_model.get_selected_state_machine_model().selection
-        if len(selection.states) != 1:
-            logger.error("Exactly one state must be selected!")
-        else:
-            self.state_machine_execution_engine.run_to_selected_state(selection.get_selected_state().state.get_path(),
-                                                                      self.model.selected_state_machine_id)
+        self.state_machine_execution_engine.run_to_selected_state(path, self.model.selected_state_machine_id)
 
     ######################################################
     # menu bar functionality - Help
