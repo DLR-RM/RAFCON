@@ -442,15 +442,16 @@ class LibraryManager(Observable):
         """
 
         # TODO observe changes on file system and update data
-        if lib_os_path in self._loaded_libraries:
+        cache_key = os.path.realpath(lib_os_path)
+        if cache_key in self._loaded_libraries:
             # this list can also be taken to open library state machines TODO -> implement it -> because faster
-            state_machine = self._loaded_libraries[lib_os_path]
+            state_machine = self._loaded_libraries[cache_key]
             # as long as the library state root state is never edited so the state first has to be copied here
             state_copy = copy.deepcopy(state_machine.root_state)
             return state_machine.version, state_copy
         else:
             state_machine = storage.load_state_machine_from_path(lib_os_path)
-            self._loaded_libraries[lib_os_path] = state_machine
+            self._loaded_libraries[cache_key] = state_machine
             if config.global_config.get_config_value("NO_PROGRAMMATIC_CHANGE_OF_LIBRARY_STATES_PERFORMED", False):
                 return state_machine.version, state_machine.root_state
             else:
@@ -473,8 +474,7 @@ class LibraryManager(Observable):
         self._save_tick += 1
         self._saved_at_tick[real_path] = self._save_tick
         # new library states must not be created from the outdated cached version
-        for cached_path in [p for p in self._loaded_libraries if os.path.realpath(p) == real_path]:
-            del self._loaded_libraries[cached_path]
+        self._loaded_libraries.pop(real_path, None)
 
     def changed_since(self, lib_os_path, tick):
         """True if the state machine at lib_os_path was saved after the given tick."""
