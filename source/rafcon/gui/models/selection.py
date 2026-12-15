@@ -102,17 +102,16 @@ def updates_selection(update_selection):
 def extend_selection():
     """Checks is the selection is to be extended
 
-    The selection is to be extended, if a special modifier key (typically <Ctrl>) is being pressed.
+    The selection is to be extended, if a special modifier key (typically <Ctrl>) is being pressed. The modifier state
+    is taken from the event that is currently processed (e.g. the click), so it is always the real state of the
+    keyboard, also if the key was released while another window (e.g. a dialog) had the focus.
 
     :return: If to extend the selection
-    :rtype: True
+    :rtype: bool
     """
-    from rafcon.gui.singleton import main_window_controller
-    currently_pressed_keys = main_window_controller.currently_pressed_keys if main_window_controller else set()
-    if any(key in currently_pressed_keys for key in [constants.EXTEND_SELECTION_KEY,
-                                                     constants.EXTEND_SELECTION_KEY_ALT]):
-        return True
-    return False
+    from gi.repository import Gtk
+    has_state, state = Gtk.get_current_event_state()
+    return bool(has_state and state & constants.EXTEND_SELECTION_MODIFIER)
 
 
 class Selection(ModelMT):
