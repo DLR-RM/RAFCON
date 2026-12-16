@@ -685,22 +685,6 @@ class MainWindowController(ExtendedController):
     def _on_key_press(self, widget, event):
         """Updates the currently pressed keys
 
-        :param Gtk.Widget widget: The main window
-        :param Gdk.Event event: The key press event
-        """
-        self.currently_pressed_keys.add(event.keyval)
-
-    def _on_key_release(self, widget, event):
-        """Updates the currently pressed keys
-
-        :param Gtk.Widget widget: The main window
-        :param Gdk.Event event: The key release event
-        """
-        self.currently_pressed_keys.discard(event.keyval)
-
-    def _on_key_press(self, widget, event):
-        """Updates the currently pressed keys
-
         In addition, the sidebars are toggled if <Ctrl><Tab> is pressed.
 
         :param Gtk.Widget widget: The main window
