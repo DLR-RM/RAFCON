@@ -4,7 +4,7 @@ formats: all
 build:
   os: ubuntu-22.04
   tools:
-    python: "mambaforge-22.9"
+    python: "miniforge3-25.11"
 conda:
   environment: doc/conda_environment.yml
 sphinx:
