@@ -30,7 +30,7 @@ class ExecutionLogTreeController(ExtendedController):
 
     def __init__(self, model, view, filename, run_id_to_select):
 
-        logger.verbose("Select run_id: {0}".format(run_id_to_select))
+        logger.verbose("Select run_id: %s", run_id_to_select)
         super(ExecutionLogTreeController, self).__init__(model, view)
 
         if not os.path.isfile(filename):

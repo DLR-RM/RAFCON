@@ -60,7 +60,7 @@ def get_state_model_class_for_state(state):
     elif isinstance(state, State):
         return StateModel
     else:
-        logger.warning("There is not model for state of type {0} {1}".format(type(state), state))
+        logger.warning("There is not model for state of type %s %s", type(state), state)
         return None
 
 
@@ -208,7 +208,7 @@ class AbstractStateModel(MetaModel, Hashable):
         Recursively un-registers all observers and removes references to child models
         """
         if self.state is None:
-            logger.verbose("Multiple calls of prepare destruction for {0}".format(self))
+            logger.verbose("Multiple calls of prepare destruction for %s", self)
         self.destruction_signal.emit()
         try:
             self.unregister_observer(self)
@@ -454,7 +454,7 @@ class AbstractStateModel(MetaModel, Hashable):
             tmp_meta = storage.load_data_file(path_meta_data)
         except ValueError as e:
             if not path.startswith(constants.RAFCON_TEMP_PATH_STORAGE) and not os.path.exists(os.path.dirname(path)):
-                logger.debug("Because '{1}' meta data of {0} was not loaded properly.".format(self, e))
+                logger.debug("Because '%s' meta data of %s was not loaded properly.", e, self)
             tmp_meta = {}
 
         # JSON returns a dict, which must be converted to a Vividict

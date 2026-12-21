@@ -247,8 +247,8 @@ class StateMachineTreeController(TreeViewController):
                     if self._selected_sm_model and \
                             self._selected_sm_model.state_machine.get_state_by_path(state_path, as_check=True):
                         # happens if refresh all is performed -> otherwise it is a error
-                        logger.debug("State not in StateMachineTree but in StateMachine, {0}. {1}, {2}"
-                                     "".format(state_path, state_row_path, state_row_iter))
+                        logger.debug("State not in StateMachineTree but in StateMachine, %s. %s, %s"
+                                     "", state_path, state_row_path, state_row_iter)
             self.__expansion_state[self.__my_selected_sm_id] = act_expansion_state
         except TypeError:
             logger.error("Expansion state of state machine {0} could not be stored".format(self.__my_selected_sm_id))

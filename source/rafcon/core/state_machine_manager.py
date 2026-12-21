@@ -98,7 +98,7 @@ class StateMachineManager(Observable):
         if state_machine.file_system_path is not None:
             if self.is_state_machine_open(state_machine.file_system_path):
                 raise AttributeError("The state machine is already open {0}".format(state_machine.file_system_path))
-        logger.debug("Add new state machine with id {0}".format(state_machine.state_machine_id))
+        logger.debug("Add new state machine with id %s", state_machine.state_machine_id)
         self._state_machines[state_machine.state_machine_id] = state_machine
         return state_machine.state_machine_id
 
@@ -110,7 +110,7 @@ class StateMachineManager(Observable):
         """
         removed_state_machine = None
         if state_machine_id in self._state_machines:
-            logger.debug("Remove state machine with id {0}".format(state_machine_id))
+            logger.debug("Remove state machine with id %s", state_machine_id)
             removed_state_machine = self._state_machines.pop(state_machine_id)
         else:
             logger.error("There is no state_machine with state_machine_id: %s" % state_machine_id)

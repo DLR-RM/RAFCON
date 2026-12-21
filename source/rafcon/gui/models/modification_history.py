@@ -189,7 +189,7 @@ class ModificationsHistoryModel(ModelMT):
             self.change_count += 1
 
     def _interrupt_active_action(self, info=None):
-        logger.info("Active Action {} is interrupted and removed.".format(info['prop_name']))
+        logger.info("Active Action %s is interrupted and removed.", info['prop_name'])
         self.active_action.prepare_destruction()
         self.locked = False
         self.count_before = 0
@@ -268,7 +268,7 @@ class ModificationsHistoryModel(ModelMT):
                                                                     state_machine_model=self.state_machine_model,
                                                                     overview=overview)
                     else:
-                        logger.warning("un foreseen cause: {0} in remove state element".format(cause))
+                        logger.warning("un foreseen cause: %s in remove state element", cause)
                         assert False
                 else:
                     self.active_action = StateAction(parent_path=overview.get_affected_core_element().get_path(),
@@ -279,7 +279,7 @@ class ModificationsHistoryModel(ModelMT):
                 assert False  # should never happen
             else:  # FAILURE
                 logger.warning("History may need update, tried to start observation of new action that is not "
-                               "classifiable: \n{}".format(str(overview)))
+                               "classifiable: \n%s", str(overview))
                 assert False  # should never happen
 
         else:
@@ -335,7 +335,7 @@ class ModificationsHistoryModel(ModelMT):
 
         else:  # FAILURE
             logger.warning("History may need update, tried to start observation of new action that is not"
-                           "classifiable: \n{}".format(str(overview)))
+                           "classifiable: \n%s", str(overview))
             return False
 
         return result
@@ -400,7 +400,7 @@ class ModificationsHistoryModel(ModelMT):
 
                 self.finish_new_action(overview)
             else:
-                logger.info('Meta data change signal was emitted while other action was is performed. \n{0}'.format(overview))
+                logger.info('Meta data change signal was emitted while other action was is performed. \n%s', overview)
 
     def before_count(self):
         if self.count_before == 0:
@@ -461,7 +461,7 @@ class ModificationsHistoryModel(ModelMT):
                 if self.count_before == 1:
                     return self._interrupt_active_action(info)
                 else:
-                    logger.warning("Count is wrong 1 != {0}".format(self.count_before))
+                    logger.warning("Count is wrong 1 != %s", self.count_before)
 
             # decrease counter and finish action if count_before = 0
             if self.locked:

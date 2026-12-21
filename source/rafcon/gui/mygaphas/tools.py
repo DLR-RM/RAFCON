@@ -70,10 +70,12 @@ class AutoscrollMixin:
     the view is scrolled in that direction. The dragged item follows the curser.
 
     This mixin class expects to be combined with a ``gaphas`` tool and
-    relies on the following attributes provided by the base classes.
-        * ``self.view``             - the GtkView object on which the tool operates on
-        * ``self._movable_items``   - InMotion objects, which are set by the ItemTool
-        * ``self.motion_handle``    - HandleInMotion object. which is set by the HandleTool
+    relies on the following attributes provided by the base classes:
+
+    * ``self.view`` -- the GtkView object on which the tool operates on
+    * ``self._movable_items`` -- InMotion objects, which are set by the ItemTool
+    * ``self.motion_handle`` -- HandleInMotion object. which is set by the HandleTool
+    
     Call ``self.__init_mixin__()`` in the tool`s ``__init__`` and
     ``self.handle_autoscroll(event.x, event.y)`` in the ``on_motion_notify`` event class
     of the gaphas tool
@@ -900,6 +902,8 @@ class ConnectionCreationTool(ConnectionTool):
                     sink_model = sink_port_v.model
                     self._disconnect_temporarily(sink_port_v, target=True)
                 gap_helper.create_new_connection(self._connection_v.from_port.model, sink_model)
+            elif self._is_transition:  # Released on the empty canvas, e.g. an outcome dragged out of the root state
+                gap_helper.create_new_connection(self._connection_v.from_port.model, None)
 
             # remove placeholder from canvas
             if self._connection_v:
@@ -973,6 +977,8 @@ class ConnectionModificationTool(ConnectionTool):
         self._handle_temporary_connection(self._current_sink, None, of_target=modify_target)
 
         if not self._current_sink or not self._connection_v.from_port:  # Reset connection to original status if new connection is not defined properly
+            self._reset_connection()
+        elif not self._current_sink.port and self._is_transition:  # Moving an existing transitions onto a state resets the connection
             self._reset_connection()
         elif not self._current_sink.port:   # Try to create a port if it was released above a state
             self.view.canvas.update_now()

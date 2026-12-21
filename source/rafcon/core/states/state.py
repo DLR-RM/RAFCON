@@ -286,7 +286,7 @@ class State(Observable, YAMLObject, JSONObject, Hashable):
         if self.thread:
             self.thread.join()
         else:
-            logger.debug("Cannot join {0}, as the state hasn't been started, yet or is already finished!".format(self))
+            logger.debug("Cannot join %s, as the state hasn't been started, yet or is already finished!", self)
 
     def setup_run(self):
         """ Executes a generic set of actions that has to be called in the run methods of each derived state class.
@@ -1511,7 +1511,7 @@ class State(Observable, YAMLObject, JSONObject, Hashable):
         if self.concurrency_queue:
             self.concurrency_queue.put(self.state_id)
 
-        logger.debug("Finished execution of {0}: {1}".format(self, self.final_outcome))
+        logger.debug("Finished execution of %s: %s", self, self.final_outcome)
 
         return None
 

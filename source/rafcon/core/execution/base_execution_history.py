@@ -84,7 +84,10 @@ class BaseExecutionHistory(object):
         :param state_for_scoped_data: the state of which the scoped data needs to be saved for further usages
             (e.g. backward stepping)
         :param link_and_feed_item_to_consumers: if the history item should be feed to all other consumers
+        :return: the history item, or None if no consumer exists to receive it
         """
+        if link_and_feed_item_to_consumers and not self.consumer_manager.consumers_exist:
+            return None
         from rafcon.core.states.library_state import LibraryState  # delayed imported on purpose
         if isinstance(state_for_scoped_data, LibraryState):
             state_for_scoped_data = state_for_scoped_data.state_copy
@@ -106,12 +109,20 @@ class BaseExecutionHistory(object):
                             i.e. if it refers to a container state or an execution state
         :param state_for_scoped_data: the state of which the scoped data needs to be saved for further usages (e.g.
             backward stepping)
+        :param link_and_feed_item_to_consumers: if the history item should be feed to all other consumers
+        :return: the history item, or None if no consumer exists to receive it
         """
+        if link_and_feed_item_to_consumers and not self.consumer_manager.consumers_exist:
+            return None
         from rafcon.core.states.library_state import LibraryState  # delayed imported on purpose
         if isinstance(state_for_scoped_data, LibraryState):
             state_for_scoped_data = state_for_scoped_data.state_copy
+
+        # Retrieve the log list from the executed state for the execution history
+        log_state = (state.state_copy if isinstance(state, LibraryState) else state)
+        log_messages = getattr(log_state, "_log_message_records", None)
         history_item = ReturnItem(state, call_type, state_for_scoped_data, output_data,
-                                  state.run_id)
+                                  state.run_id, log_messages=log_messages)
         if link_and_feed_item_to_consumers and self.consumer_manager.consumers_exist:
             self._link_item(history_item)
             self.feed_consumers(history_item)

@@ -71,45 +71,52 @@ class GlobalVariableManager(Observable):
         :raises exceptions.RuntimeError: if a wrong access key is passed
         """
         key = str(key)  # Ensure that we have the same string type for all keys (under Python2 and 3!)
-        if self.variable_exist(key):
-            if data_type is None:
-                data_type = self.__global_variable_type_dictionary[key]
-        else:
-            if data_type is None:
-                data_type = type(None)
-        assert isinstance(data_type, type)
+        
+        with self.__global_lock:
+            if self.variable_exist(key):
+                if data_type is None:
+                    data_type = self.__global_variable_type_dictionary[key]
+            else:
+                if data_type is None:
+                    data_type = type(None)
+            assert isinstance(data_type, type)
         self.check_value_and_type(value, data_type)
 
-        with self.__global_lock:
-            unlock = True
-            if self.variable_exist(key):
-                if self.is_locked(key) and not access_key:  # case: locked, no access key; thus, wait until I get lock
-                    access_key = self.lock_variable(key, block=True)
-                elif self.is_locked(key) and self.__access_keys[key] != access_key:  # case: locked, but wrong access key
-                    raise RuntimeError("Wrong access key for accessing global variable")
-                elif self.is_locked(key):  # case: locked and correct access key
-                    unlock = False
-                else:  # case not locked
-                    access_key = self.lock_variable(key, block=True)
-            else:
-                self.__variable_locks[key] = Lock()
+        unlock = True
+        if self.variable_exist(key):
+            if self.is_locked(key) and not access_key:  # case: locked, no access key; thus, wait until I get lock
                 access_key = self.lock_variable(key, block=True)
+            elif self.is_locked(key) and self.__access_keys[key] != access_key:  # case: locked, but wrong access key
+                raise RuntimeError("Wrong access key for accessing global variable")
+            elif self.is_locked(key):  # case: locked and correct access key
+                unlock = False
+            else:  # case not locked
+                access_key = self.lock_variable(key, block=True)
+        else:
+            with self.__global_lock:
+                self.__variable_locks.setdefault(key, Lock())
+            access_key = self.lock_variable(key, block=True)
+        
+        if not access_key:
+            raise RuntimeError("Global variable %s was deleted while waiting for its lock" % key)
 
-            # --- variable locked
-            if per_reference:
-                self.__global_variable_dictionary[key] = value
-                self.__global_variable_type_dictionary[key] = data_type
-                self.__variable_references[key] = True
-            else:
-                self.__global_variable_dictionary[key] = copy.deepcopy(value)
-                self.__global_variable_type_dictionary[key] = data_type
-                self.__variable_references[key] = False
+        try:
+            with self.__global_lock:
+                # --- variable locked
+                if per_reference:
+                    self.__global_variable_dictionary[key] = value
+                    self.__global_variable_type_dictionary[key] = data_type
+                    self.__variable_references[key] = True
+                else:
+                    self.__global_variable_dictionary[key] = copy.deepcopy(value)
+                    self.__global_variable_type_dictionary[key] = data_type
+                    self.__variable_references[key] = False       
+        finally:
             # --- release variable
-
             if unlock:
                 self.unlock_variable(key, access_key)
 
-        logger.debug("Global variable '{}' was set to value '{}' with type '{}'".format(key, value, data_type.__name__))
+        logger.debug("Global variable '%s' was set to value '%s' with type '%s'", key, value, data_type.__name__)
 
     def get_variable(self, key, per_reference=None, access_key=None, default=None):
         """Fetches the value of a global variable
@@ -134,23 +141,26 @@ class GlobalVariableManager(Observable):
                         raise RuntimeError("Wrong access key for accessing global variable")
             else:
                 access_key = self.lock_variable(key, block=True)
+            
+            if not access_key:
+                raise RuntimeError("Global variable %s was deleted while waiting for its lock" % key)
 
-            # --- variable locked
-            if self.variable_can_be_referenced(key):
-                if per_reference or per_reference is None:
-                    return_value = self.__global_variable_dictionary[key]
+            try:
+                # --- variable locked
+                if self.variable_can_be_referenced(key):
+                    if per_reference or per_reference is None:
+                        return_value = self.__global_variable_dictionary[key]
+                    else:
+                        return_value = copy.deepcopy(self.__global_variable_dictionary[key])
                 else:
-                    return_value = copy.deepcopy(self.__global_variable_dictionary[key])
-            else:
-                if per_reference:
+                    if per_reference:
+                        raise RuntimeError("Variable cannot be accessed by reference")
+                    else:
+                        return_value = copy.deepcopy(self.__global_variable_dictionary[key])
+            finally:
+                # --- release variable
+                if unlock:
                     self.unlock_variable(key, access_key)
-                    raise RuntimeError("Variable cannot be accessed by reference")
-                else:
-                    return_value = copy.deepcopy(self.__global_variable_dictionary[key])
-            # --- release variable
-
-            if unlock:
-                self.unlock_variable(key, access_key)
             return return_value
         else:
             return default
@@ -172,20 +182,26 @@ class GlobalVariableManager(Observable):
         :raises exceptions.AttributeError:  if the global variable does not exist
         """
         key = str(key)
-        if self.is_locked(key):
-            raise RuntimeError("Global variable is locked")
 
         with self.__global_lock:
-            if key in self.__global_variable_dictionary:
-                access_key = self.lock_variable(key, block=True)
-                del self.__global_variable_dictionary[key]
-                self.unlock_variable(key, access_key)
-                del self.__variable_locks[key]
-                del self.__variable_references[key]
-            else:
+            
+            if key not in self.__global_variable_dictionary:
                 raise AttributeError("Global variable %s does not exist!" % str(key))
+            
+            # check lock and lock in one call to prevent race conditions
+            var_lock = self.__variable_locks[key]
+            if not var_lock.acquire(False):
+                raise RuntimeError("Global variable %s is locked, while trying to delete... did not delete variable!" % str(key))
+            
+            self.__global_variable_dictionary.pop(key, None)
+            self.__global_variable_type_dictionary.pop(key, None)   
+            self.__variable_references.pop(key, None)
+            self.__access_keys.pop(key, None)
+            del self.__variable_locks[key]
+            var_lock.release()
+            
 
-        logger.debug("Global variable %s was deleted!" % str(key))
+        logger.debug("Global variable %s was deleted!", str(key))
 
     @Observable.observed
     def lock_variable(self, key, block=False):
@@ -209,13 +225,13 @@ class GlobalVariableManager(Observable):
                             duration += loop_time
                             if int(duration*10) % 20 == 0:
                                 # while loops informs the user about long locked variables
-                                logger.verbose("Variable '{2}' is locked and thread {0} waits already {1} seconds to "
-                                               "access it.".format(current_thread(), duration, key))
+                                logger.verbose("Variable '%s' is locked and thread %s waits already %s seconds "
+                                               "to access it.", key, current_thread(), duration)
                     access_key = global_variable_id_generator()
                     self.__access_keys[key] = access_key
                     return access_key
                 else:
-                    logger.warning("Global variable {} already locked".format(str(key)))
+                    logger.warning("Global variable %s already locked", str(key))
                     return False
             else:
                 logger.error("Global variable key {} does not exist".format(str(key)))
@@ -235,7 +251,7 @@ class GlobalVariableManager(Observable):
         :raises exceptions.RuntimeError: if the wrong access key is passed
         """
         key = str(key)
-        if self.__access_keys[key] == access_key or force:
+        if force or self.__access_keys[key] == access_key:
             if key in self.__variable_locks:
                 if self.is_locked(key):
                     self.__variable_locks[key].release()
@@ -272,7 +288,7 @@ class GlobalVariableManager(Observable):
         :param key: the name of the global variable
         """
         key = str(key)
-        return key in self.__global_variable_dictionary
+        return key in self.__global_variable_dictionary 
 
     variable_exists = variable_exist
 

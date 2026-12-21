@@ -40,7 +40,7 @@ extension-pkg-allow-list=
 
 # Minimum supported python version. Defaults to the version of the interpreter
 # running pylint; set it explicitly if you target an older runtime.
-#py-version=3.9
+#py-version=3.10
 
 # Discover python modules and packages in the file system subtree when a
 # directory is passed on the command line.

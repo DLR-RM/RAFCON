@@ -249,8 +249,8 @@ class StateMachine(Observable, JSONObject, Hashable):
         path_item_list = path.split('/')
         prev_state_id = path_item_list.pop(0)
         if not prev_state_id == self.root_state.state_id:
-            logger.warning("First element in path ({0}) for method get_state_by_path has to be the root state "
-                           "state_id ({1}).".format(path, self.root_state.state_id))
+            logger.warning("First element in path (%s) for method get_state_by_path has to be the root state "
+                           "state_id (%s).", path, self.root_state.state_id)
             return None
         state = self.root_state
         for state_id in path_item_list:
@@ -265,9 +265,7 @@ class StateMachine(Observable, JSONObject, Hashable):
                     if isinstance(state, ExecutionState):
                         note = ", hierarchy-level ends at ExecutionState '{0}'".format(prev_state_id)
                     if not as_check:
-                        logger.warning("Invalid path '{0}' for state machine '{1}'{2}".format(path,
-                                                                                              self.state_machine_id,
-                                                                                              note))
+                        logger.warning("Invalid path '%s' for state machine '%s'%s", path, self.state_machine_id, note)
                     return None
             prev_state_id = state_id
         return state

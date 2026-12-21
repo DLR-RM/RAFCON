@@ -53,7 +53,7 @@ class LibraryStateModel(AbstractStateModel):
         min_temp_depth = 2
         max_hierarchy_depth = global_gui_config.get_config_value("MAX_VISIBLE_LIBRARY_HIERARCHY", min_temp_depth)
         if max_hierarchy_depth < min_temp_depth:
-            logger.verbose("Increase MAX_VISIBLE_LIBRARY_HIERARCHY to {0} for state {1}.".format(min_temp_depth, self))
+            logger.verbose("Increase MAX_VISIBLE_LIBRARY_HIERARCHY to %s for state %s.", min_temp_depth, self)
             max_hierarchy_depth = min_temp_depth
         no_fully_rec_lib_model = global_gui_config.get_config_value("NO_FULLY_RECURSIVE_LIBRARY_MODEL", False)
         recursive_model_generation = not (current_hierarchy_depth > max_hierarchy_depth) or not no_fully_rec_lib_model
@@ -98,7 +98,7 @@ class LibraryStateModel(AbstractStateModel):
                 self.state_copy = None
             else:
                 if self.state_copy_initialized:
-                    logger.verbose("Multiple calls of prepare destruction for {0}".format(self))
+                    logger.verbose("Multiple calls of prepare destruction for %s", self)
 
         del self.input_data_ports[:]
         del self.output_data_ports[:]

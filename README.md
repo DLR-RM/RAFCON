@@ -37,13 +37,13 @@ Alternatively, state machines can be programmatically generated using RAFCON's A
 
 ## Installation preparations
 
-Before installing RAFCON, Python >=3.9, pip, and setuptools are required on your system.
+Before installing RAFCON, Python >=3.10, pip, and setuptools are required on your system.
 Most of the other dependencies are automatically resolved by pip/setuptools, but not all of them.
 Those need to be installed manually, too.
 
 ### General requirements
 
-- Python >=3.9
+- Python >=3.10
 - pip (recent version required)
 - pdm (recent version required)
 

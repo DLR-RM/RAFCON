@@ -34,5 +34,5 @@ def avoid_parallel_execution(func):
             finally:
                 func.currently_executing = False
         else:
-            logger.verbose("Avoid parallel execution of function {}".format(func))
+            logger.verbose("Avoid parallel execution of function %s", func)
     return func_wrapper

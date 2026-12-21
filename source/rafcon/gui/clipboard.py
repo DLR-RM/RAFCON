@@ -143,8 +143,8 @@ class Clipboard(Observable):
                            "Select one or multiple elements and Copy or Cut those before performing Paste.")
             return
         if not isinstance(target_state_m, StateModel):
-            logger.warning("Paste is not performed because target state indication has to be a StateModel not {0}"
-                           "".format(target_state_m.__class__.__name__))
+            logger.warning("Paste is not performed because target state indication has to be a StateModel not %s"
+                           "", target_state_m.__class__.__name__)
             return
         if target_state_m.state.get_next_upper_library_root_state() is not None:
             logger.warning("Paste is not performed because selected target state is inside of a library state.")
@@ -203,8 +203,8 @@ class Clipboard(Observable):
                     new_element_m = insert_function(target_state_m, orig_element_m_copy)
                     new_and_copied_models.append((new_element_m, orig_element_m_copy))
                 except (ValueError, AttributeError, TypeError) as e:
-                    logger.warning("While inserting a {0} a failure was detected, exception: {1}."
-                                   "".format(state_element_name, e))
+                    logger.warning("While inserting a %s a failure was detected, exception: %s."
+                                   "", state_element_name, e)
             return new_and_copied_models
 
         # insert all lists and their elements into target state
@@ -242,10 +242,10 @@ class Clipboard(Observable):
                 logger.exception("Scale of pasted content {0} cause a problems.".format(models_dict))
         else:
             # TODO this should become a warning in the future or the meta module has to handle the empty data fields
-            logger.info("Paste miss meta to scale. {0}".format(affected_models))
+            logger.info("Paste miss meta to scale. %s", affected_models)
 
         if not affected_models:
-            logger.warning("Paste with no effect. No elements pasted from {0}".format(dict_of_non_empty_lists_of_model_copies))
+            logger.warning("Paste with no effect. No elements pasted from %s", dict_of_non_empty_lists_of_model_copies)
         action_parent_m.action_signal.emit(ActionSignalMsg(action='paste', origin='clipboard',
                                                            action_parent_m=action_parent_m,
                                                            affected_models=affected_models, after=True))
@@ -261,7 +261,7 @@ class Clipboard(Observable):
 
         new_state_id = target_state.add_state(orig_state_copy)
         if not old_state_id == new_state_id:
-            logger.debug("Change state_id of pasted state from '{0}' to '{1}'".format(old_state_id, new_state_id))
+            logger.debug("Change state_id of pasted state from '%s' to '%s'", old_state_id, new_state_id)
 
         # check that the model in the list expected_future_model was used otherwise show a warning
         error_msg = "The model of the already existing state copy was not used."

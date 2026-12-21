@@ -99,9 +99,11 @@ class Config(ObservableConfig):
         'NO_PROGRAMMATIC_CHANGE_OF_LIBRARY_STATES_PERFORMED': bool,
         'IN_MEMORY_EXECUTION_HISTORY_ENABLE': bool,
         'FILE_SYSTEM_EXECUTION_HISTORY_ENABLE': bool,
+        'CAPTURE_LOG_MESSAGES_IN_EXECUTION_HISTORY': bool,
         'EXECUTION_LOG_SET_READ_AND_WRITABLE_FOR_ALL': bool,
         'SCRIPT_RECOMPILATION_ON_STATE_EXECUTION': bool,
         'MAX_LENGTH_FOR_STATE_NAME_IN_STORAGE_PATH': (type(None), int),
+        'ALLOW_UNTRUSTED_DATA_TYPES': bool,
     }
 
     def __init__(self, logger_object=None):
@@ -176,15 +178,15 @@ class Config(ObservableConfig):
                 expected_type_str = '/'.join(type_names)
                 
                 logger.warning(
-                    f"Invalid value '{current_value}' for config key '{key}'. "
-                    f"Expected {expected_type_str}, using default value: {default_value}"
+                    "Invalid value '%s' for config key '%s'. Expected %s, using default value: %s",
+                    current_value, key, expected_type_str, default_value
                 )
                 self.set_config_value(key, default_value)
                 corrected_values.append((key, current_value, default_value))
         
         # Save config if any values were corrected
         if corrected_values and self.path:
-            logger.info(f"Corrected {len(corrected_values)} invalid config value(s) with defaults")
+            logger.info("Corrected %s invalid config value(s) with defaults", len(corrected_values))
             self.save_configuration()
 
     def load(self, config_file=None, path=None):
@@ -213,6 +215,23 @@ class Config(ObservableConfig):
         
         # Validate config values after loading
         self._validate_config_values()
+        self._apply_logging_level()
+
+    def set_config_value(self, key, value):
+        super(Config, self).set_config_value(key, value)
+        if key == 'LOGGING_LEVEL':
+            self._apply_logging_level()
+
+    def _apply_logging_level(self):
+        """Applies LOGGING_LEVEL to the "rafcon" logger, so lower levels are not even created"""
+        level = self.get_config_value('LOGGING_LEVEL')
+        if level == 'None':  # how the yaml config returns None
+            level = None
+        try:
+            log.set_logging_level_limit("core", level)
+        except ValueError as e:
+            log.set_logging_level_limit("core", None)
+            logger.error("Invalid LOGGING_LEVEL in core config, ignored: {}".format(e))
 
 
 # This variable holds the global configuration parameters for the state machine

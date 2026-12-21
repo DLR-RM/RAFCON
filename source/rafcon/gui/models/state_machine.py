@@ -161,7 +161,7 @@ class StateMachineModel(MetaModel, Hashable):
         Unregister itself as observer from the state machine and the root state
         """
         if self.state_machine is None:
-            logger.verbose("Multiple calls of prepare destruction for {0}".format(self))
+            logger.verbose("Multiple calls of prepare destruction for %s", self)
         self.destruction_signal.emit()
         if self.history is not None:
             self.history.prepare_destruction()

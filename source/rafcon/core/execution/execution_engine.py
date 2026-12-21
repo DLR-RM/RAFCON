@@ -117,15 +117,15 @@ class ExecutionEngine(Observable):
                 self.state_machine_manager.get_active_state_machine().root_state.recursively_resume_states()
                 if isinstance(state_machine_id, int) and \
                         state_machine_id != self.state_machine_manager.get_active_state_machine().state_machine_id:
-                    logger.info("Resumed state machine with id {0} but start of state machine id {1} was requested."
-                                "".format(self.state_machine_manager.get_active_state_machine().state_machine_id,
-                                          state_machine_id))
+                    logger.info("Resumed state machine with id %s but start of state machine id %s was requested."
+                                "", self.state_machine_manager.get_active_state_machine().state_machine_id,
+                                state_machine_id)
             self.set_execution_mode(StateMachineExecutionStatus.STARTED)
         else:
             # do not start another state machine before the old one did not finish its execution
             if self.state_machine_running:
                 logger.warning("An old state machine is still running! Make sure that it terminates,"
-                               " before you can start another state machine! {0}".format(self))
+                               " before you can start another state machine! %s", self)
                 return
 
             logger.debug("Start execution engine ...")
@@ -345,8 +345,8 @@ class ExecutionEngine(Observable):
         state_names.insert(0, state.name)
 
         human_readable_path = "/".join(state_names)
-        logger.info('Replaying execution from "{0}"'.format(human_readable_path))
-        logger.debug('Replay state path (IDs): {0}'.format(history_item.path))
+        logger.info('Replaying execution from "%s"', human_readable_path)
+        logger.debug('Replay state path (IDs): %s', history_item.path)
 
         # Find the state that executed just before the selected state by walking back in history
         previous_state_path = None
@@ -469,7 +469,7 @@ class ExecutionEngine(Observable):
                 or (self._status.execution_mode is StateMachineExecutionStatus.STEP_MODE):
             with self._status.execution_condition_variable:
                 self.synchronization_counter += 1
-                logger.verbose("Increase synchronization_counter: " + str(self.synchronization_counter))
+                logger.verbose("Increase synchronization_counter: %s", self.synchronization_counter)
                 self._status.execution_condition_variable.wait()
 
     def _wait_if_required(self, container_state, next_child_state_to_execute, woke_up_from_pause_or_step_mode):
@@ -501,7 +501,7 @@ class ExecutionEngine(Observable):
                     wait = False
                     self.stop()
                     logger.debug("Execution engine stopped: run_only_selected_state for state"
-                                 " '{}' finished!".format(container_state.get_path(by_name=True)))
+                                 " '%s' finished!", container_state.get_path(by_name=True))
                     self.stop_state_machine_after_finishing_step = False
                 break
             elif state_path == next_child_state_path:
@@ -539,7 +539,7 @@ class ExecutionEngine(Observable):
             logger.debug("Stepping mode: waiting for next step!")
             with self._status.execution_condition_variable:
                 self.synchronization_counter += 1
-                logger.verbose("Increase synchronization_counter: " + str(self.synchronization_counter))
+                logger.verbose("Increase synchronization_counter: %s", self.synchronization_counter)
                 self._status.execution_condition_variable.wait()
             # if the status was set to PAUSED or STEP_MODE don't wake up!
             self._wait_while_in_pause_or_in_step_mode()
@@ -577,8 +577,8 @@ class ExecutionEngine(Observable):
             pass
 
         elif self._status.execution_mode is StateMachineExecutionStatus.STOPPED:
-            logger.debug("Execution engine stopped. State '{0}' is going to quit in the case of "
-                         "no preemption handling has to be done!".format(container_state.name))
+            logger.debug("Execution engine stopped. State '%s' is going to quit in the case of "
+                         "no preemption handling has to be done!", container_state.name)
 
         elif self._status.execution_mode is StateMachineExecutionStatus.FINISHED:
             # this must never happen during execution of the execution engine
@@ -687,8 +687,8 @@ class ExecutionEngine(Observable):
                     state.script.compile_module()
                 except ImportError as e:
                     logger.info(
-                        "The script of the state '{}' (id {}) uses a module that is not available: {}".format(
-                            state.name, state.state_id, str(e)))
+                        "The script of the state '%s' (id %s) uses a module that is not available: %s",
+                        state.name, state.state_id, str(e))
                 except Exception as e:
                     logger.error("The script of the state '{}' (id {}) contains a {}: {}".format(
                         state.name, state.state_id, e.__class__.__name__, str(e)))

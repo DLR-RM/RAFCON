@@ -184,7 +184,7 @@ class SemanticDataEditorController(TreeViewController, AbstractExternalEditor):
 
         # check if an element is selected
         dict_path_as_list = self.tree_store[path][self.ID_STORAGE_ID]
-        logger.debug("Deleting semantic data entry with name {}!".format(dict_path_as_list[-1]))
+        logger.debug("Deleting semantic data entry with name %s!", dict_path_as_list[-1])
         self.model.state.remove_semantic_data(dict_path_as_list)
         self.reload_tree_store_data()
 

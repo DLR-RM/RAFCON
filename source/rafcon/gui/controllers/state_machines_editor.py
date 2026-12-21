@@ -198,7 +198,7 @@ class StateMachinesEditorController(ExtendedController):
         assert isinstance(state_machine_m, StateMachineModel)
 
         sm_id = state_machine_m.state_machine.state_machine_id
-        logger.debug("Create new graphical editor for state machine with id %s" % str(sm_id))
+        logger.debug("Create new graphical editor for state machine with id %s", str(sm_id))
 
         graphical_editor_view = GraphicalEditorGaphasView(state_machine_m)
         graphical_editor_ctrl = GraphicalEditorGaphasController(state_machine_m, graphical_editor_view)
@@ -298,7 +298,7 @@ class StateMachinesEditorController(ExtendedController):
                 self.tabs[sm_id]['marked_dirty'] = sm.marked_dirty
                 self.tabs[sm_id]['root_state_name'] = sm.root_state.name
         else:
-            logger.warning("State machine '{0}' tab label can not be updated there is no tab.".format(sm_id))
+            logger.warning("State machine '%s' tab label can not be updated there is no tab.", sm_id)
 
     def on_mouse_right_click(self, event, state_machine_m, result):
 
@@ -465,7 +465,7 @@ class StateMachinesEditorController(ExtendedController):
         for sm_id in state_machine_ids:
             was_closed = self.on_close_clicked(None, self.model.state_machines[sm_id], None, force=True)
             if not was_closed and sm_id in page_num_by_sm_id:
-                logger.info("State machine with id {0} will not be re-open because was not closed.".format(sm_id))
+                logger.info("State machine with id %s will not be re-open because was not closed.", sm_id)
                 del state_machine_path_by_sm_id[sm_id]
                 del page_num_by_sm_id[sm_id]
 
@@ -473,7 +473,7 @@ class StateMachinesEditorController(ExtendedController):
         try:
             self.model.state_machine_manager.open_state_machines(state_machine_path_by_sm_id)
         except AttributeError as e:
-            logger.warning("Not all state machines were re-open because {0}".format(e))
+            logger.warning("Not all state machines were re-open because %s", e)
         import rafcon.gui.utils
         rafcon.gui.utils.wait_for_gui()  # TODO check again this is needed  to secure that all sm-models are generated
 

@@ -1,3 +1,4 @@
+import logging
 import time
 from timeit import default_timer as timer
 
@@ -10,7 +11,9 @@ def measure_time(func):
         start = timer()
         return_value = func(*args, **kwargs)
         end = timer()
-        logger.verbose("Profiler: {0} (args: {1}; kwargs: {2}); duration: {3:.3}s".format(func.__name__, str(args), str(kwargs), end - start))
+        if logger.isEnabledFor(logging.VERBOSE):
+            logger.verbose("Profiler: %s (args: %s; kwargs: %s); duration: %.3gs",
+                           func.__name__, str(args), str(kwargs), end - start)
         return return_value
     return func_wrapper
 
@@ -51,7 +54,7 @@ class Timer(object):
             self.__duration += time.time() - self._last_start_time
         else:
             self.__duration = time.time() - self._last_start_time
-        self._logger.verbose("{0} new duration {1} x{2}".format(self.__name, self.__duration, self.count))
+        self._logger.verbose("%s new duration %s x%s", self.__name, self.__duration, self.count)
         return self.__duration
 
     def reset(self):

@@ -68,6 +68,8 @@ class LibraryManager(Observable):
         self._open_group_of_state_machines = False
         self._skip_all_broken_libraries = False
         self._show_dialog = True
+        self._save_tick = 0
+        self._saved_at_tick = {}   # realpath of state machine folder -> tick of last save
 
     @property
     def show_dialog(self):
@@ -122,13 +124,12 @@ class LibraryManager(Observable):
         for library_root_key, library_root_path in library_paths_config.items():
             library_root_path = self._clean_path(library_root_path)
             if os.path.exists(library_root_path):
-                logger.debug("Adding library root key '{0}' from path '{1}'".format(
-                    library_root_key, library_root_path))
+                logger.debug("Adding library root key '%s' from path '%s'", library_root_key, library_root_path)
                 self._load_libraries_from_root_path(library_root_key, library_root_path)
                 valid_library_paths_found = True
             else:
-                logger.warning("Configured path for library root key '{}' does not exist: {}".format(
-                    library_root_key, library_root_path))
+                logger.warning("Configured path for library root key '%s' does not exist: %s",
+                               library_root_key, library_root_path)
         
         # Check if all library paths were invalid and reload with defaults
         if library_paths_config and not valid_library_paths_found:
@@ -143,18 +144,17 @@ class LibraryManager(Observable):
             
             # Update the config with default library paths
             config.global_config._config_dict['LIBRARY_PATHS'] = default_library_paths
-            logger.info("Reverted to default library paths: {}".format(list(default_library_paths.keys())))
+            logger.info("Reverted to default library paths: %s", list(default_library_paths.keys()))
             
             # load the default library paths
             for library_root_key, library_root_path in default_library_paths.items():
                 library_root_path = self._clean_path(library_root_path)
                 if os.path.exists(library_root_path):
-                    logger.debug("Adding library root key '{0}' from path '{1}'".format(
-                        library_root_key, library_root_path))
+                    logger.debug("Adding library root key '%s' from path '%s'", library_root_key, library_root_path)
                     self._load_libraries_from_root_path(library_root_key, library_root_path)
                 else:
-                    logger.warning("Default library path for root key '{}' does not exist: {}".format(
-                        library_root_key, library_root_path))
+                    logger.warning("Default library path for root key '%s' does not exist: %s",
+                                   library_root_key, library_root_path)
 
         # Load libraries from RAFCON_LIBRARY_PATH
         library_path_env = os.environ.get('RAFCON_LIBRARY_PATH', '')
@@ -164,20 +164,20 @@ class LibraryManager(Observable):
                 continue
             library_root_path = self._clean_path(library_root_path)
             if not os.path.exists(library_root_path):
-                logger.warning("The library specified in RAFCON_LIBRARY_PATH does not exist: {}".format(library_root_path))
+                logger.warning("The library specified in RAFCON_LIBRARY_PATH does not exist: %s", library_root_path)
                 continue
             _, library_root_key = os.path.split(library_root_path)
             if library_root_key in self._libraries:
                 if self._library_root_paths[library_root_key] == library_root_path:
-                    logger.info("The library root key '{}' and root path '{}' exists multiple times in your environment"
-                                " and will be skipped.".format(library_root_key, library_root_path))
+                    logger.info("The library root key '%s' and root path '%s' exists multiple times in your environment"
+                                " and will be skipped.", library_root_key, library_root_path)
                 else:
-                    logger.warning("The library '{}' is already existing and will be overridden with '{}'".format(
-                        library_root_key, library_root_path))
+                    logger.warning("The library '%s' is already existing and will be overridden with '%s'",
+                                   library_root_key, library_root_path)
                     self._load_libraries_from_root_path(library_root_key, library_root_path)
             else:
                 self._load_libraries_from_root_path(library_root_key, library_root_path)
-            logger.debug("Adding library '{1}' from {0}".format(library_root_path, library_root_key))
+            logger.debug("Adding library '%s' from %s", library_root_key, library_root_path)
 
         self._libraries = OrderedDict(sorted(self._libraries.items()))
         logger.debug("Initialization of LibraryManager done")
@@ -309,10 +309,10 @@ class LibraryManager(Observable):
             # only show debug message if a state is automatically replaced by the appropriate library state
             # chosen by the user before
             if not self._replaced_libraries[original_path_and_name][2]:
-                logger.debug("The library with library_path \"{0}\" and name \"{1}\" "
+                logger.debug("The library with library_path \"%s\" and name \"%s\" "
                              "is automatically replaced by the library "
-                             "with file system library_os_path \"{2}\" and library_path \"{3}\""
-                             "".format(library_path, library_name, new_library_os_path, new_library_path))
+                             "with file system library_os_path \"%s\" and library_path \"%s\""
+                             "", library_path, library_name, new_library_os_path, new_library_path)
             return new_library_os_path, new_library_path, library_name
 
         # a boolean to indicate if a state was regularly found or by the help of the user
@@ -442,15 +442,16 @@ class LibraryManager(Observable):
         """
 
         # TODO observe changes on file system and update data
-        if lib_os_path in self._loaded_libraries:
+        cache_key = os.path.realpath(lib_os_path)
+        if cache_key in self._loaded_libraries:
             # this list can also be taken to open library state machines TODO -> implement it -> because faster
-            state_machine = self._loaded_libraries[lib_os_path]
+            state_machine = self._loaded_libraries[cache_key]
             # as long as the library state root state is never edited so the state first has to be copied here
             state_copy = copy.deepcopy(state_machine.root_state)
             return state_machine.version, state_copy
         else:
             state_machine = storage.load_state_machine_from_path(lib_os_path)
-            self._loaded_libraries[lib_os_path] = state_machine
+            self._loaded_libraries[cache_key] = state_machine
             if config.global_config.get_config_value("NO_PROGRAMMATIC_CHANGE_OF_LIBRARY_STATES_PERFORMED", False):
                 return state_machine.version, state_machine.root_state
             else:
@@ -462,3 +463,21 @@ class LibraryManager(Observable):
         library_file_system_path = self.get_os_path_to_library(library_path, library_name)[0]
         shutil.rmtree(library_file_system_path)
         self.refresh_libraries()
+
+    @property
+    def current_tick(self):
+        return self._save_tick
+
+    def notify_state_machine_saved(self, path):
+        """Called after any state machine was saved to path."""
+        real_path = os.path.realpath(path)
+        self._save_tick += 1
+        self._saved_at_tick[real_path] = self._save_tick
+        # new library states must not be created from the outdated cached version
+        self._loaded_libraries.pop(real_path, None)
+
+    def changed_since(self, lib_os_path, tick):
+        """True if the state machine at lib_os_path was saved after the given tick."""
+        if not lib_os_path:
+            return False
+        return self._saved_at_tick.get(os.path.realpath(lib_os_path), 0) > tick

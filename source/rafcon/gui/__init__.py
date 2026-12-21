@@ -19,4 +19,4 @@ try:
 except (ImportError, ValueError) as e:
     from rafcon.utils import log
     logger = log.get_logger(__name__)
-    logger.warning("Could not import all packages required for opening the GUI: {}".format(e))
+    logger.warning("Could not import all packages required for opening the GUI: %s", e)

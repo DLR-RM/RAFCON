@@ -21,10 +21,7 @@ import os
 from gi.repository import Gtk
 import contextlib
 from pylint import lint
-try:
-    from pylint.reporters.json import JSONReporter
-except ModuleNotFoundError:
-    from pylint.reporters.json_reporter import JSONReporter
+from pylint.reporters.json_reporter import JSONReporter
 from io import StringIO
 import importlib.resources as importlib_resources
 

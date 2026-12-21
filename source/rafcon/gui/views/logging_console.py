@@ -200,13 +200,13 @@ class LoggingConsoleView(View):
         if new_p_iter.get_chars_in_line() >= line_offset:
             new_p_iter = text_buffer.get_iter_at_line_offset(line_number, line_offset)
         else:
-            logger.debug("Line has not enough chars {0} {1}".format((line_number, line_offset), new_p_iter.get_chars_in_line()))
+            logger.debug("Line has not enough chars %s %s", (line_number, line_offset), new_p_iter.get_chars_in_line())
         if new_p_iter.is_cursor_position():
             result = text_buffer.place_cursor(new_p_iter)
         else:
             if not (line_offset == 0 and new_p_iter.get_chars_in_line() == 0):
-                logger.debug("Line and offset is no cursor position line: {0} offset: {1} line length: {2}"
-                             "".format(line_number, line_offset, new_p_iter.get_chars_in_line()))
+                logger.debug("Line and offset is no cursor position line: %s offset: %s line length: %s"
+                             "", line_number, line_offset, new_p_iter.get_chars_in_line())
             result = False
 
         self.text_view.scroll_mark_onscreen(self.text_view.get_buffer().get_insert())

@@ -317,7 +317,7 @@ class InputPortListController(DataPortListController):
         if self.model.get_state_machine_m() is not None:
             self.observe_model(self.model.get_state_machine_m())
         else:
-            logger.warning("State model '{0}' has no state machine model".format(self.model))
+            logger.warning("State model '%s' has no state machine model", self.model)
 
     @ListViewController.observe("input_data_ports", after=True)
     def input_data_ports_changed(self, model, prop_name, info):
@@ -388,7 +388,7 @@ class OutputPortListController(DataPortListController):
         if self.model.get_state_machine_m() is not None:
             self.observe_model(self.model.get_state_machine_m())
         else:
-            logger.warning("State model '{0}' has no state machine model".format(self.model))
+            logger.warning("State model '%s' has no state machine model", self.model)
 
     @ListViewController.observe("output_data_ports", after=True)
     def output_data_ports_changed(self, model, prop_name, info):

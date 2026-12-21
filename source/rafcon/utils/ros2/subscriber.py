@@ -73,8 +73,7 @@ class SubscriberHandle():
         # Use a threading lock to prevent race condition with wait_for_sub_msg()
         with self.sub_msg_lock:
             self.sub_msg = msg
-        self.rafcon.logger.info(f"ROS: subscribed from '{self.sub_topic}': "\
-                                f"{self.replace_chars(self.sub_msg)}")
+        self.rafcon.logger.info("ROS: subscribed from '%s': %s", self.sub_topic, self.replace_chars(self.sub_msg))
         # Wait a minimal time, so the while loop in wait_for_sub_msg()
         # catches the first received message
         time.sleep(0.002)

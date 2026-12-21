@@ -38,10 +38,14 @@ A typical config file looks like this:
 
     IN_MEMORY_EXECUTION_HISTORY_ENABLE: True
     FILE_SYSTEM_EXECUTION_HISTORY_ENABLE: True
+    CAPTURE_LOG_MESSAGES_IN_EXECUTION_HISTORY: False
+    LOGGING_LEVEL: None
     EXECUTION_LOG_PATH: "%RAFCON_TEMP_PATH_BASE/execution_logs"
     EXECUTION_LOG_SET_READ_AND_WRITABLE_FOR_ALL: False
 
     SCRIPT_RECOMPILATION_ON_STATE_EXECUTION: True
+
+    ALLOW_UNTRUSTED_DATA_TYPES: False
 
 .. _core_config_docs:
 
@@ -111,6 +115,11 @@ FILE\_SYSTEM\_EXECUTION\_HISTORY\_ENABLE
   | Default: ``True``
   | Enables the logging of rafcon execution histories to the file system. Every time a statemachine is executed, a python shelve is created in the execution log directory, e.g. ``/tmp/rafcon_execution_logs/rafcon_execution_log_99-Bottles-of-Beer_2017-08-31-16-07-17.shelve``. Some helpful utility functions for working with log files through python are in: ``import rafcon.utils.execution_log``. A tiny tiny code snippet which shows how to use the pandas.DataFrame representation to query the outcomes of a state named ‘CheckFinished’ is here: ``https://rmc-github.robotic.dlr.de/common/rafcon/pull/324#issuecomment-2520``
 
+CAPTURE\_LOG\_MESSAGES\_IN\_EXECUTION\_HISTORY
+  | Type: boolean
+  | Default: ``False``
+  | Enables the capturing of log messages for ExecutionStates in the execution history under the field ``log_messages``. To view it, the execution history must be opened externally. The field will list all log entries that appeared during the execution of a corresponding ExecutionState in the Debug Console. It contains the log level, the message and the timestamp of the log entries. This can be useful for a deeper understanding of the executed code, for debugging purposes or to assess the runtime of some code blocks in the ExecutionStates.
+
 EXECUTION\_LOG\_PATH:
   | Type: String
   | Default: ``"/tmp/"``
@@ -128,7 +137,25 @@ SCRIPT\_RECOMPILATION\_ON\_STATE\_EXECUTION:
     resetting all global variables. For reasons of backwards compatibility, the default value is ``True``. It is
     recommended to set the value to ``False``, causing a recompilation only when the execution of a state machine is
     newly started, which is a bit faster and allows to share data between consecutive state executions.
+    The difference only shows when a state is executed more than once per start, e.g. in a loop: if every state runs
+    once, both settings build one module per state. In both cases the module is built from the script text in
+    memory, and the compiled code is reused as long as that text is unchanged.
+
+ALLOW\_UNTRUSTED\_DATA\_TYPES
+  | Type: boolean
+  | Default: ``False``
+  | Can be used to disable a security config option and allow loading of untrusted data types. Since loading a state machine with custom data types for data ports invokes the import of the corresponding package, loading untrusted state machines could lead to unwanted code execution. By default, this config option rejects the loading of state machines with uncommon or custom data types in their ports. The current allow list consists of: ``int``, ``str``, ``float``, ``bool``, ``list``, ``dict``, ``tuple``, ``set``, ``bytes``, ``range``, ``complex``, ``bytearray``, ``object``. The option can be disabled but state machines should then only be loaded from trusted sources.
   
+LOGGING\_LEVEL
+  | Type: string or None
+  | Default: ``None``
+  | Lowest log level of RAFCON's own logger (``rafcon``). Messages below this level are not created at all, so they
+    appear neither in the terminal nor in the GUI or log files, which saves run time (debug messages are written for
+    every executed state). The level can only raise the one of the logging configuration, never lower it.
+  | Possible values, from lowest to highest: ``None`` (keep the level of the logging configuration, see
+    :ref:`logging_configuration`), ``VERBOSE``, ``DEBUG``, ``INFO``, ``WARNING``, ``ERROR``, ``CRITICAL``. In the GUI,
+    the value is chosen from a drop-down list in the core config of the preferences.
+
 GUI Configuration
 -----------------
 
@@ -214,6 +241,8 @@ A typical config file looks like this:
 
     # 300 is equal to glib.PRIORITY_LOW which is is lower than the default gtk priority
     LOGGING_CONSOLE_GTK_PRIORITY: 300
+
+    CHECK_OUTDATED_LIBRARIES_ON_START: True
 
     SHORTCUTS:
         abort: Escape
@@ -333,22 +362,26 @@ PORT\_SNAP\_DISTANCE
 LOGGING\_SHOW\_VERBOSE
   | Type: boolean
   | Default: ``False``
-  | The flag decides to activate the VERBOSE log level in the logging console view.
+  | The flag decides to activate the VERBOSE log level in the logging console view. Levels below the lowest
+    activated one are not logged at all while the GUI runs, also not in the terminal.
 
 LOGGING\_SHOW\_DEBUG
   | Type: boolean
   | Default: ``False``
-  | The flag decides to activate the DEBUG log level in the logging console view.
+  | The flag decides to activate the DEBUG log level in the logging console view. Levels below the lowest
+    activated one are not logged at all while the GUI runs, also not in the terminal.
     
 LOGGING\_SHOW\_INFO
   | Type: boolean
   | Default: ``True``
-  | The flag decides to activate the INFO log level in the logging console view.
+  | The flag decides to activate the INFO log level in the logging console view. Levels below the lowest
+    activated one are not logged at all while the GUI runs, also not in the terminal.
     
 LOGGING\_SHOW\_WARNING
   | Type: boolean
   | Default: ``True``
-  | The flag decides to activate the WARNING log level in the logging console view.
+  | The flag decides to activate the WARNING log level in the logging console view. Levels below the lowest
+    activated one are not logged at all while the GUI runs, also not in the terminal.
     
 LOGGING\_SHOW\_ERROR
   | Type: boolean
@@ -557,6 +590,10 @@ LOGGING\_CONSOLE\_GTK\_PRIORITY:
   | Unit: Priority
   | Sets the priority of logging anything to the console widget. The lower the number, the higher the priority. If the priority is too high, than the GUI will lag during execution, as the console widget will than slow down the rendering of gaphas / OpenGL
 
+CHECK\_OUTDATED\_LIBRARIES\_ON\_START:
+  | Default: ``True``
+  | Ask before starting a state machine that contains library states which were changed after the state machine was loaded.
+
 SHORTCUTS
   | Type: dict
   | Default: see example ``gui_config.yaml`` above
@@ -597,6 +634,8 @@ If the env variable :envvar:`RAFCON_START_MINIMIZED` is set (i.e., has a value w
 started minimized/iconified. This comes in handy, when the tests are run. You can then continue working, without
 RAFCON windows repeatedly being opened and closed in the foreground.
 
+
+.. _logging_configuration:
 
 Logging configuration
 ---------------------

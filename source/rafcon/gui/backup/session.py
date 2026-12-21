@@ -120,23 +120,23 @@ def restore_session_from_runtime_config():
 
         # check in case that the backup folder is valid or use last saved path
         if from_backup_path is not None and not os.path.isdir(from_backup_path):
-            logger.warning("The backup of tab {0} from backup path {1} was not possible. "
+            logger.warning("The backup of tab %s from backup path %s was not possible. "
                            "The last saved path will be used for recovery, which could result is loss of changes."
-                           "".format(idx, from_backup_path))
+                           "", idx, from_backup_path)
             from_backup_path = None
 
         # open state machine
         if from_backup_path is not None:
             # open state machine, recover mark dirty flags, cleans dirty lock files
-            logger.info("Restoring from backup {0}".format(from_backup_path))
+            logger.info("Restoring from backup %s", from_backup_path)
             state_machine_m = recover_state_machine_from_backup(from_backup_path)
         else:
             if 'last_saved' not in backup_meta_dict or backup_meta_dict['last_saved']['file_system_path'] is None:
                 continue
             path = backup_meta_dict['last_saved']['file_system_path']
             if not os.path.isdir(path):
-                logger.warning("The tab can not be open. The backup of tab {0} from common path {1} was not "
-                               "possible.".format(idx, path))
+                logger.warning("The tab can not be open. The backup of tab %s from common path %s was not "
+                               "possible.", idx, path)
                 continue
             state_machine = storage.load_state_machine_from_path(path)
             if state_machine is None:
@@ -147,7 +147,7 @@ def restore_session_from_runtime_config():
 
         duration = time.time() - start_time
         stat = state_machine_m.state_machine.root_state.get_states_statistics(0)
-        logger.info("It took {0:.3}s to restore {1} states with {2} hierarchy levels.".format(duration, stat[0], stat[1]))
+        logger.info("It took %.3gs to restore %s states with %s hierarchy levels.", duration, stat[0], stat[1])
 
         open_sm[idx] = state_machine_m
 
@@ -178,8 +178,8 @@ def restore_session_from_runtime_config():
             return
         state_machines_editor_ctrl = main_window_controller.get_controller('state_machines_editor_ctrl')
         if not state_machines_editor_ctrl.view['notebook'].get_n_pages() >= selected_page_number:
-            logger.warning("Page id {0} does not exist so session restore can not re-create selection."
-                           "".format(selected_page_number))
+            logger.warning("Page id %s does not exist so session restore can not re-create selection."
+                           "", selected_page_number)
             return
         notebook = state_machines_editor_ctrl.view['notebook']
         page = state_machines_editor_ctrl.on_switch_page(notebook, None, selected_page_number)

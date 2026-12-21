@@ -71,8 +71,8 @@ class BreakpointManager:
             'name': display_name,
             'display_path': state.file_system_path
         }
-        logger.info(f"✓ Breakpoint: {display_name}")
-        logger.info(f"  Path: {state.file_system_path}")
+        logger.info("✓ Breakpoint: %s", display_name)
+        logger.info("  Path: %s", state.file_system_path)
         self._notify()
 
     def remove_breakpoint(self, state):

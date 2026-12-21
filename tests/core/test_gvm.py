@@ -1,7 +1,9 @@
+import time
+from threading import Thread
 from rafcon.core.global_variable_manager import GlobalVariableManager
 import pytest
-from tests import utils as testing_utils
 from pytest import raises
+from tests import utils as testing_utils
 
 
 def test_references(caplog):
@@ -156,9 +158,37 @@ def test_keys(caplog):
 
     testing_utils.assert_logger_warnings_and_errors(caplog)
 
+def test_deadlock(caplog):
+    '''owner of a variable lock must be able to write while another thread waits for that lock.'''
+    gvm = GlobalVariableManager.instance()
+    gvm.reset()
+    gvm.set_variable("x", 0)
+
+    # thread 1 (owner) locks the variable
+    access_key = gvm.lock_variable("x", block=True)
+
+    # thread 2 writes without key -> has to wait for the variable lock of thread 1 to be realeased
+    waiter = Thread(target=gvm.set_variable, args=("x", 1), daemon=True)
+    waiter.start()
+    time.sleep(0.5)  # make sure thread 2 is waiting
+    assert waiter.is_alive()
+
+    # owner writes with its key -> must not be blocked by the waiting thread
+    gvm.set_variable("x", 2, access_key=access_key)
+    owner_finished = gvm.unlock_variable("x", access_key=access_key)        
+    
+    waiter.join(3)
+
+    assert owner_finished, "deadlock: ower could not write while another thread waited for the lock"
+    assert not waiter.is_alive(), "waiting threat did not finish after lock was released"
+    assert gvm.get_variable("x") == 1, "waiter wrote after the owner"
+    assert not gvm.is_locked("x")
+
+    testing_utils.assert_logger_warnings_and_errors(caplog)
 
 if __name__ == '__main__':
     test_locks(None)
     test_references(None)
     test_type_check(None)
+    test_deadlock(None)
     pytest.main([__file__])

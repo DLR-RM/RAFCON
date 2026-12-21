@@ -345,7 +345,7 @@ class ExecutionHistoryTreeController(ExtendedController):
         try:
             state_machine_execution_engine.replay_from_history(history_item, state_machine)
         except Exception as e:
-            logger.warning("Start from here failed: {0}".format(e))
+            logger.warning("Start from here failed: %s", e)
 
     def get_history_item_for_tree_iter(self, child_tree_iter):
         """Hands history item for tree iter and compensate if tree item is a dummy item

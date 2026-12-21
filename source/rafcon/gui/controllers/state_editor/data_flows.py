@@ -114,7 +114,7 @@ class StateDataFlowsListController(LinkageListController):
                 cell_renderer.set_property("text-column", 0)
                 cell_renderer.set_property("has-entry", False)
             else:
-                logger.warning("Column has no cell_data_func %s %s" % (column.get_name(), column.get_title()))
+                logger.warning("Column has no cell_data_func %s %s", column.get_name(), column.get_title())
 
         view['from_state_col'].set_cell_data_func(view['from_state_combo'], cell_text, self.model)
         view['to_state_col'].set_cell_data_func(view['to_state_combo'], cell_text, self.model)
@@ -476,7 +476,7 @@ def update_data_flows(model, data_flow_dict, tree_dict_combos):
         if key in from_dict:
             return from_dict[key]
         else:
-            logger.warning("Key '%s' is not in %s" % (key, from_dict))
+            logger.warning("Key '%s' is not in %s", key, from_dict)
             pass
 
     # from_state, to_key, to_state, to_key, external

@@ -43,7 +43,7 @@ def load_plugins():
             logger.error("The specified plugin path does not exist: {}".format(plugin_path))
             continue
         dir_name, plugin_name = os.path.split(plugin_path.rstrip('/'))
-        logger.info("Found plugin '{}' at {}".format(plugin_name, plugin_path))
+        logger.info("Found plugin '%s' at %s", plugin_name, plugin_path)
         sys.path.insert(0, dir_name)
         if plugin_name in plugin_dict:
             logger.error("Plugin '{}' already loaded".format(plugin_name))
@@ -51,7 +51,7 @@ def load_plugins():
             try:
                 module = importlib.import_module(plugin_name)
                 plugin_dict[plugin_name] = module
-                logger.info("Successfully loaded plugin '{}'".format(plugin_name))
+                logger.info("Successfully loaded plugin '%s'", plugin_name)
             except ImportError:
                 logger.exception("Could not import plugin '{}':".format(plugin_name))
 

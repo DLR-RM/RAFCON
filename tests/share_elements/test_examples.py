@@ -76,19 +76,30 @@ def test_functionality_example(caplog):
                                            unpatch_threading=False)
 
 
-def test_plugins_example(caplog):
+def test_plugins_example(caplog, tmp_path):
 
     os.environ['RAFCON_PLUGIN_PATH'] = os.path.join(testing_utils.EXAMPLES_PATH, 'plugins', 'templates')
     print(os.environ.get('RAFCON_PLUGIN_PATH'))
     path_of_sm_to_run = testing_utils.get_test_sm_path(join("unit_test_state_machines", "99_bottles_of_beer_monitoring"))
     # testing_utils.initialize_environment()
     testing_utils.test_multithreading_lock.acquire()
+    # create custom gui config to enable logging for debug and verbose
+    gui_config_file = tmp_path / "gui_config.yaml"
+    gui_config_file.write_text(
+        """
+    TYPE: GUI_CONFIG
+    LOGGING_SHOW_DEBUG: True
+    LOGGING_SHOW_VERBOSE: True
+    """,
+        encoding="utf-8"
+    )
     try:
-        cmd = "{python} {start_script} -o {state_machine} -ss -c {config} -g {config}".format(
+        cmd = "{python} {start_script} -o {state_machine} -ss -c {core_config} -g {gui_config}".format(
             python=str(sys.executable),
             start_script=join(testing_utils.RAFCON_PATH, 'gui', 'start.py'),
             state_machine=path_of_sm_to_run,
-            config=testing_utils.RAFCON_TEMP_PATH_CONFIGS
+            core_config=testing_utils.RAFCON_TEMP_PATH_CONFIGS,
+            gui_config=str(gui_config_file)
         )
         print("cmd", cmd)
         start_time = time.time()
