@@ -1,5 +1,5 @@
 Running tests with ``pytest``
-""""""""""""""""""""""""""
+"""""""""""""""""""""""""""""
 
 The simplest way of running the tests is using pytest. If you don't have pytest installed, please
 take a look at the ``dev-dependencies`` section in the ``pyproject.toml``.
@@ -8,7 +8,8 @@ Unit tests can be found inside the ``tests/`` folder of the repository and are s
 ``gui`` and some other categories.
 
 You can run tests from a specific group like this:
-.. code:: bash
+
+.. code:: console
 
     $ py.test tests/core/
 
