@@ -4,6 +4,30 @@ Changelog
 Information about :ref:`RAFCON` changes in each release will be published here. More
 details can be found in the `GIT commit log <https://github.com/DLR-RM/RAFCON/commits/master>`__.
 
+2.6.0
+""""""
+    - Features:
+        - Added security config option for loading untrusted data types in state machines
+        - Added option to capture log messages in execution history
+        - Added automatic connection of logic ports when dropping it onto a state
+        - Added config options to disable log levels completely to improve performance
+        - Added automatic check for changes in children states when starting execution
+
+    - Bug fixes:
+        - Fixed grouping states with multiple entry logic connections
+        - Fixed ctrl+z behavior in source editor after saving
+        - Removed creation of history items when execution history is disabled to improve performance
+        - Fixed deadlock in GVM
+        - Fixed GUI bug when holding ctrl while a popup appears
+
+    - Miscellaneous:
+        - Set python floor to version 3.10
+        - Using lazy formatting for logger to improve performance
+        - Reusing compiled ExecutionState code while script text is unchanged
+        - Extended documentation
+        - Updated and addeed unit tests
+        - Removed unused and deprecated files in project home
+
 2.5.2
 """"""
     - Bug fixes:
