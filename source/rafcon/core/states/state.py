@@ -38,6 +38,7 @@ from rafcon.core.state_elements.logical_port import Income, Outcome
 from rafcon.core.state_elements.scope import ScopedData
 from rafcon.core.storage import storage
 from rafcon.utils import classproperty
+from rafcon.utils import generic_types
 from rafcon.utils import log
 from rafcon.utils import multi_event, plugins
 from rafcon.utils.constants import RAFCON_TEMP_PATH_STORAGE
@@ -878,12 +879,13 @@ class State(Observable, YAMLObject, JSONObject, Hashable):
         """
         for data_port in self.input_data_ports.values():
             if data_port.name in self.input_data and self.input_data[data_port.name] is not None:
-                #check for class
-                if not isinstance(self.input_data[data_port.name], data_port.data_type):
-                    logger.error("{0} had an data port error: Input data type of value '{3}' must be '{1}'"
-                                 " and not '{2}'".format(self, data_port.data_type.__name__,
-                                              type(self.input_data[data_port.name]).__name__,
-                                              self.input_data[data_port.name]))
+                value = self.input_data[data_port.name]
+                mismatch = generic_types.find_type_mismatch(value, data_port.data_type)
+                if mismatch is not None:
+                    logger.error(
+                        "%s had a data port error on input port '%s' (value: '%s', expected '%s'): %s",
+                        self, data_port.name, value, generic_types.format_type_name(data_port.data_type), mismatch
+                    )
 
     def check_output_data_type(self):
         """Check the output data types of the state
@@ -893,12 +895,13 @@ class State(Observable, YAMLObject, JSONObject, Hashable):
         """
         for data_port in self.output_data_ports.values():
             if data_port.name in self.output_data and self.output_data[data_port.name] is not None:
-                # check for class
-                if not isinstance(self.output_data[data_port.name], data_port.data_type):
-                    logger.error("{0} had an data port error: Output data type of value {3}' must be '{1}'"
-                                 " and not '{2}'".format(self, data_port.data_type.__name__,
-                                                         type(self.output_data[data_port.name]).__name__,
-                                                         self.output_data[data_port.name]))
+                value = self.output_data[data_port.name]
+                mismatch = generic_types.find_type_mismatch(value, data_port.data_type)
+                if mismatch is not None:
+                    logger.error(
+                        "%s had a data port error on output port '%s' (value: '%s', expected '%s'): %s",
+                        self, data_port.name, value, generic_types.format_type_name(data_port.data_type), mismatch
+                    )
 
     def _check_scoped_data_validity(self):
         return True, "valid"  # no validity checks, yet

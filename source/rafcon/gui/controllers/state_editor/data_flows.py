@@ -31,7 +31,7 @@ from rafcon.gui.controllers.utils.extended_controller import ExtendedController
 from rafcon.gui.controllers.state_editor.linkage_list import LinkageListController
 from rafcon.gui.models.container_state import ContainerStateModel
 from rafcon.gui.utils.notification_overview import NotificationOverview
-from rafcon.utils import log, type_helpers
+from rafcon.utils import generic_types, log, type_helpers
 import rafcon.gui.helpers.state_machine as gui_helper_state_machine
 
 logger = log.get_logger(__name__)
@@ -435,14 +435,14 @@ def get_key_combos(ports, keys_store, not_key=None):
         port = ports[not_key]
         keys_store.append([PORT_TYPE_TAG.get(type(port), 'None') + '.#' +
                            str(not_key) + '.' +
-                           (port.data_type.__name__ or 'None') + '.' +
+                           (generic_types.format_type_name(port.data_type) or 'None') + '.' +
                            port.name])
     for key in ports.keys():
         if not not_key == key:
             port = ports[key]
             keys_store.append([PORT_TYPE_TAG.get(type(port), 'None') + '.#' +
                                str(key) + '.' +
-                               (port.data_type.__name__ or 'None') + '.' +
+                               (generic_types.format_type_name(port.data_type) or 'None') + '.' +
                                port.name])
     return keys_store
 
@@ -511,14 +511,14 @@ def update_data_flows(model, data_flow_dict, tree_dict_combos):
             from_key_label = ''
             if from_key_port is not None:
                 from_key_label = PORT_TYPE_TAG.get(type(from_key_port), 'None') + '.' + \
-                                 from_key_port.data_type.__name__ + '.' + \
+                                 generic_types.format_type_name(from_key_port.data_type) + '.' + \
                                  from_key_port.name
 
             to_key_port = to_state.get_data_port_by_id(data_flow.to_key)
             to_key_label = ''
             if to_key_port is not None:
                 to_key_label = PORT_TYPE_TAG.get(type(to_key_port), 'None') + '.' + \
-                               (to_key_port.data_type.__name__ or 'None') + '.' + \
+                               (generic_types.format_type_name(to_key_port.data_type) or 'None') + '.' + \
                                to_key_port.name
             data_flow_dict['internal'][data_flow.data_flow_id] = {'from_state': from_state_label,
                                                                   'from_key': from_key_label,
@@ -611,13 +611,13 @@ def update_data_flows(model, data_flow_dict, tree_dict_combos):
                 if from_key_port is None:
                     continue
                 from_key_label = PORT_TYPE_TAG.get(type(from_key_port), 'None') + '.' + \
-                                 from_key_port.data_type.__name__ + '.' + \
+                                 generic_types.format_type_name(from_key_port.data_type) + '.' + \
                                  from_key_port.name
                 to_key_port = to_state.get_data_port_by_id(data_flow.to_key)
                 if to_key_port is None:
                     continue
                 to_key_label = PORT_TYPE_TAG.get(type(to_key_port), 'None') + '.' + \
-                               to_key_port.data_type.__name__ + '.' + \
+                               generic_types.format_type_name(to_key_port.data_type) + '.' + \
                                to_key_port.name
                 data_flow_dict['external'][data_flow.data_flow_id] = {'from_state': from_state_label,
                                                                       'from_key': from_key_label,
@@ -677,7 +677,7 @@ def update_data_flows(model, data_flow_dict, tree_dict_combos):
                     # first actual port
                     to_keys_store.append([PORT_TYPE_TAG.get(type(act_to_key_port), 'None') + '.#' +
                                           str(act_to_key_port.data_port_id) + '.' +
-                                          act_to_key_port.data_type.__name__ + '.' +
+                                          generic_types.format_type_name(act_to_key_port.data_type) + '.' +
                                           act_to_key_port.name])
 
                     # second all other possible ones
@@ -692,7 +692,7 @@ def update_data_flows(model, data_flow_dict, tree_dict_combos):
                                 and port is not act_to_key_port:
                             to_keys_store.append([PORT_TYPE_TAG.get(type(port), 'None') + '.#' +
                                                   str(port.data_port_id) + '.' +
-                                                  port.data_type.__name__ + '.' +
+                                                  generic_types.format_type_name(port.data_type) + '.' +
                                                   port.name])
 
                 tree_dict_combos['external'][data_flow.data_flow_id] = {'from_state': from_states_store,

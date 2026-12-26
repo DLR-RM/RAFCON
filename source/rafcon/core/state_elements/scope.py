@@ -26,6 +26,7 @@ from rafcon.core.state_elements.state_element import StateElement
 from rafcon.core.state_elements.data_port import DataPort
 from rafcon.core.decorators import lock_state_machine
 from rafcon.core.config import global_config
+from rafcon.utils import generic_types
 from rafcon.utils import type_helpers
 
 
@@ -60,8 +61,8 @@ class ScopedVariable(DataPort):
         DataPort.__init__(self, name, data_type, default_value, scoped_variable_id, parent, safe_init=safe_init)
 
     def __str__(self):
-        return "ScopedVariable '{0}' [{1}] ({3} {2})".format(self.name, self.data_port_id, self.data_type,
-                                                             self.default_value)
+        return "ScopedVariable '{0}' [{1}] ({3} {2})".format(
+            self.name, self.data_port_id, generic_types.format_type_name(self.data_type), self.default_value)
 
     def __copy__(self):
         return self.__class__(self._name, self._data_type, self._default_value, self._data_port_id, None,
@@ -79,6 +80,10 @@ class ScopedVariable(DataPort):
         name = dictionary['name']
         data_type = dictionary['data_type']
         default_value = dictionary['default_value']
+        if isinstance(data_type, str) or generic_types.get_origin(data_type) is not None:
+            data_type = type_helpers.convert_string_to_type(data_type)
+        if default_value is not None and generic_types.is_parameterized_type(data_type):
+            default_value = generic_types.restore_json_dict_keys(default_value, data_type)
         safe_init = global_config.get_config_value("LOAD_SM_WITH_CHECKS", True)
         return cls(name, data_type, default_value, data_port_id, safe_init=safe_init)
 
@@ -87,7 +92,7 @@ class ScopedVariable(DataPort):
         return {
             'data_port_id': state_element.data_port_id,
             'name': state_element.name,
-            'data_type': state_element.data_type,
+            'data_type': generic_types.serialize_data_type(state_element.data_type),
             'default_value': state_element.default_value
         }
 
@@ -140,7 +145,10 @@ class ScopedData(StateElement):
         self._from_state = from_state
         self._name = name
         if value_type is not None:
-            self._value_type = value_type
+            if isinstance(value_type, str) or generic_types.get_origin(value_type) is not None:
+                self._value_type = type_helpers.convert_string_to_type(value_type)
+            else:
+                self._value_type = value_type
         self._value = value
         self._data_port_type = data_port_type
         if parent:
@@ -159,13 +167,19 @@ class ScopedData(StateElement):
 
     def __str__(self):
         return "ScopedData: \n name: %s \n data_type: %s \n value: %s \n from_state %s" % \
-               (self.name, self.value_type, self.value, self.from_state)
+               (self.name, generic_types.format_type_name(self.value_type), self.value, self.from_state)
 
     @classmethod
     def from_dict(cls, dictionary):
         safe_init = global_config.get_config_value("LOAD_SM_WITH_CHECKS", True)
+        value_type = dictionary['value_type']
+        value = dictionary['value']
+        if isinstance(value_type, str) or generic_types.get_origin(value_type) is not None:
+            value_type = type_helpers.convert_string_to_type(value_type)
+        if value is not None and generic_types.is_parameterized_type(value_type):
+            value = generic_types.restore_json_dict_keys(value, value_type)
         return ScopedData(dictionary['name'],
-                          dictionary['value'], dictionary['value_type'],
+                          value, value_type,
                           dictionary['from_state'], dictionary['data_port_type'], safe_init=safe_init)
 
     @staticmethod
@@ -173,7 +187,7 @@ class ScopedData(StateElement):
         return {
             'name': state_element.name,
             'value': state_element.value,
-            'value_type': state_element.value_type,
+            'value_type': generic_types.serialize_data_type(state_element.value_type),
             'from_state': state_element.from_state,
             'data_port_type': state_element.data_port_type
         }
@@ -210,11 +224,14 @@ class ScopedData(StateElement):
     @lock_state_machine
     @Observable.observed
     def value(self, value):
-        # check for primitive data types
-        if value is not None and not type_helpers.type_inherits_of_type(type(value), self.value_type):
-            raise TypeError("Result must by of type '{0}'. Given: '{1}' with type '{2}'".format(
-                self.value_type, value, type(value)
-            ))
+        if value is not None:
+            mismatch = generic_types.find_type_mismatch(value, self.value_type)
+            if mismatch is not None:
+                raise TypeError(
+                    "ScopedData '{0}' (from state '{1}') must be of type '{2}'. Given: '{3}': {4}".format(
+                        self.name, self.from_state, generic_types.format_type_name(self.value_type), value, mismatch
+                    )
+                )
         self._timestamp = generate_time_stamp()
         self._value = value
 

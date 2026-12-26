@@ -23,18 +23,34 @@ from pydoc import locate, ErrorDuringImport
 from inspect import isclass
 import sys
 
+from rafcon.utils import generic_types
 
-def convert_string_to_type(string_value):
-    """Converts a string into a type or class
 
-    :param string_value: the string to be converted, e.g. "int"
-    :return: The type derived from string_value, e.g. int
+def convert_string_to_type(string_value, allowed_types=None, allow_untrusted_types=None):
+    """Converts a string into a type, class, or normalized parameterized generic alias.
+
+    :param string_value: the string or type to be converted, e.g. "int" or "list[str]"
+    :param dict | None allowed_types: optional allowlist mapping for generic type expressions
+    :param bool | None allow_untrusted_types: optional override for ALLOW_UNTRUSTED_DATA_TYPES
+    :return: The type or ``types.GenericAlias`` derived from string_value
     """
     # If the parameter is already a type, return it
     if string_value in ['None', type(None).__name__]:
         return type(None)
     if isinstance(string_value, type) or isclass(string_value):
         return string_value
+    if generic_types.is_parameterized_type(string_value) or generic_types.get_origin(string_value) is not None:
+        return generic_types.normalize_generic_type(
+            string_value,
+            allowed_types=allowed_types,
+            allow_untrusted_types=allow_untrusted_types,
+        )
+    if generic_types.contains_type_parameters(string_value):
+        return generic_types.parse_generic_type(
+            string_value,
+            allowed_types=allowed_types,
+            allow_untrusted_types=allow_untrusted_types,
+        )
 
     # Get object associated with string
     # First check whether we are having a built in type (int, str, etc)
@@ -75,6 +91,8 @@ def convert_string_value_to_type_value(string_value, data_type):
     try:
         if len(string_value) > 1 and string_value[0] == '$':
             converted_value = str(string_value)
+        elif generic_types.is_parameterized_type(data_type):
+            return generic_types.convert_string_to_generic_value(string_value, data_type)
         elif data_type in (str, type(None)):
             converted_value = str(string_value)
         elif data_type == int:
@@ -97,26 +115,22 @@ def convert_string_value_to_type_value(string_value, data_type):
         elif isclass(data_type):  # Call class constructor
             converted_value = data_type(string_value)
         else:
-            raise ValueError("No conversion from string '{0}' to data type '{0}' defined".format(
-                string_value, data_type.__name__))
+            raise ValueError("No conversion from string '{0}' to data type '{1}' defined".format(
+                string_value, generic_types.format_type_name(data_type)))
     except (ValueError, SyntaxError, TypeError) as e:
-        raise AttributeError("Can't convert '{0}' to type '{1}': {2}".format(string_value, data_type.__name__, e))
+        raise AttributeError("Can't convert '{0}' to type '{1}': {2}".format(
+            string_value, generic_types.format_type_name(data_type), e))
     return converted_value
 
 
 def type_inherits_of_type(inheriting_type, base_type):
-    """Checks whether inheriting_type inherits from base_type
+    """Checks whether inheriting_type is compatible with (inherits from) base_type.
 
-    :param str inheriting_type:
-    :param str base_type:
-    :return: True is base_type is base of inheriting_type
+    Supports parameterized generic types with directional compatibility
+    (e.g. ``list[int]`` -> ``list`` is allowed; ``list`` -> ``list[int]`` is rejected).
+
+    :param inheriting_type: source type or generic alias
+    :param base_type: target type or generic alias
+    :return: True if inheriting_type is compatible with base_type
     """
-    assert isinstance(inheriting_type, type) or isclass(inheriting_type)
-    assert isinstance(base_type, type) or isclass(base_type)
-
-    if inheriting_type == base_type:
-        return True
-    else:
-        if len(inheriting_type.__bases__) != 1:
-            return False
-        return type_inherits_of_type(inheriting_type.__bases__[0], base_type)
+    return generic_types.is_type_compatible(inheriting_type, base_type)
