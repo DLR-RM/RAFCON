@@ -63,6 +63,10 @@ class IncomeModel(LogicalPortModel):
     def model_changed(self, model, prop_name, info):
         super(IncomeModel, self).model_changed(model, prop_name, info)
 
+    def prepare_destruction(self):
+        super(IncomeModel, self).prepare_destruction()
+        self.income = None
+
     def _meta_data_editor_opengl2gaphas(self, vividict):
         from rafcon.gui.helpers.meta_data import contains_geometric_info
         if self.parent:

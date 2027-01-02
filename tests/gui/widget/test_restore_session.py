@@ -174,8 +174,16 @@ def trigger_gui_signals_first_run(gui, open_state_machines):
 
     # library not changed (needs state machine that has meta data already -> that should not be changed by opening)
     print("LIB no changes")
-    library_os_path = library_manager.get_os_path_to_library("unit_test_state_machines/start_from_here_test", "start_from_here_test")[0]
+    library_os_path = library_manager.get_os_path_to_library(
+        "unit_test_state_machines/start_from_here_test", "task_2"
+    )[0]
+    clean_lib_path = testing_utils.get_unique_temp_path()
     gui(menubar_ctrl.on_open_activate, None, None, library_os_path)
+    gui(testing_utils.wait_for_gui)
+    gui(menubar_ctrl.on_save_as_activate, None, None, clean_lib_path)
+    gui(sm_manager_model.state_machine_manager.remove_state_machine, sm_manager_model.selected_state_machine_id)
+    gui(testing_utils.wait_for_gui)
+    gui(menubar_ctrl.on_open_activate, None, None, clean_lib_path)
     gui(testing_utils.wait_for_gui)
     # use artificial marked dirty to check for recovery of the flag
     assert not sm_manager_model.get_selected_state_machine_model().state_machine.marked_dirty

@@ -180,6 +180,22 @@ def _assert_overflow(view, axis="h"):
     return adj
 
 
+def _drag_into_autoscroll_zone(gui, view, tool, move_event, max_steps=100):
+    """Step pointer smoothly toward and just past the right viewport edge until autoscroll starts."""
+    target_x = view.get_allocated_width() + 5
+    step = max(20.0, (target_x - move_event.x) / 5.0)
+    for _ in range(max_steps):
+        if tool._scroll_tick_id != 0:
+            return
+        move_event.x = min(move_event.x + step, target_x)
+        gui(tool.on_motion_notify, move_event)
+        testing_utils.wait_for_gui()
+        assert tool._is_dragging(), "item drag did not start"
+        if move_event.x >= target_x and tool._scroll_tick_id == 0:
+            target_x += 10
+    raise AssertionError("autoscroll did not activate within bounded drag steps")
+
+
 def _item_drag_into_autoscroll_and_stop(
     gui, view, state_v, monkeypatch, stop_condition="BUTTON_RELEASE"
 ):
@@ -209,11 +225,7 @@ def _item_drag_into_autoscroll_and_stop(
     move_event = _make_event(Gdk.EventType.MOTION_NOTIFY, cx, cy)
     move_event.state = move_event.get_state()[1] | Gdk.EventMask.BUTTON_PRESS_MASK
 
-    while tool._scroll_tick_id == 0:
-        move_event.x += move_event.x + 5
-        gui(tool.on_motion_notify, move_event)
-        testing_utils.wait_for_gui()
-        assert tool._is_dragging(), "item drag did not start"
+    _drag_into_autoscroll_zone(gui, view, tool, move_event)
 
     if stop_condition == "BUTTON_RELEASE":
         stop_event = _make_event(
@@ -258,11 +270,7 @@ def _handle_drag_into_autoscroll_and_stop(
     move_event = _make_event(Gdk.EventType.MOTION_NOTIFY, cx, cy)
     move_event.state = move_event.get_state()[1] | Gdk.EventMask.BUTTON_PRESS_MASK
 
-    while tool._scroll_tick_id == 0:
-        move_event.x += move_event.x + 5
-        gui(tool.on_motion_notify, move_event)
-        testing_utils.wait_for_gui()
-        assert tool._is_dragging(), "item drag did not start"
+    _drag_into_autoscroll_zone(gui, view, tool, move_event)
 
     if stop_condition == "BUTTON_RELEASE":
         stop_event = _make_event(
@@ -306,11 +314,7 @@ def _connection_drag_into_autoscroll_and_stop(
     move_event = _make_event(Gdk.EventType.MOTION_NOTIFY, cx, cy)
     move_event.state = move_event.get_state()[1] | Gdk.EventMask.BUTTON_PRESS_MASK
 
-    while tool._scroll_tick_id == 0:
-        move_event.x += move_event.x + 5
-        gui(tool.on_motion_notify, move_event)
-        testing_utils.wait_for_gui()
-        assert tool._is_dragging(), "item drag did not start"
+    _drag_into_autoscroll_zone(gui, view, tool, move_event)
 
     if stop_condition == "BUTTON_RELEASE":
         stop_event = _make_event(

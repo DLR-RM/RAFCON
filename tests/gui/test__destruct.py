@@ -319,75 +319,78 @@ def check_existing_objects_of_kind(elements, print_method=None, ignored_objects=
         result_dict = {param_dict.get(object_class, None)[LOG_FILE_NAME_ID]
                        if param_dict.get(object_class, None) else str(object_class): {'gen_file': []}
                        for object_class, check_it in elements}
-    for object_class, check_it in elements:
-        name = param_dict.get(object_class, None)[LOG_FILE_NAME_ID] if param_dict.get(object_class, None) else None
-        found_objects_of_kind = [o for o in gc.get_objects() if isinstance(o, object_class) and o not in ignored_objects]
-        found_objects += found_objects_of_kind
+    try:
+        for object_class, check_it in elements:
+            name = param_dict.get(object_class, None)[LOG_FILE_NAME_ID] if param_dict.get(object_class, None) else None
+            found_objects_of_kind = [
+                o for o in gc.get_objects() if isinstance(o, object_class) and o not in ignored_objects
+            ]
+            found_objects += found_objects_of_kind
 
-        if not len(found_objects_of_kind) == 0:
-            collection_counts = [len(gc.get_referrers(o)) for o in found_objects_of_kind]
-            class_types_found = set([o.__class__ for o in found_objects_of_kind])
-            class_types_found = set(["{0}x {1}"
-                                     "".format(len([o for o in found_objects_of_kind if isinstance(o, class_type)]),
-                                               class_type.__name__)
-                                     for class_type in class_types_found])
-            print_method("of object of kind '{0}' have been generated {3} and there are {1} left over instances "
-                         "with respective reference numbers of {2} and those types {4}"
-                         "".format(object_class, len(found_objects_of_kind), collection_counts,
-                                   len(result_dict[name]['gen_file']) if name else None, class_types_found))
-        else:
-            print("of object of kind '{0}' have been generated {2} and there are {1} left over instances " \
-                  "".format(object_class, len(found_objects_of_kind),
-                            len(result_dict[name]['gen_file']) if name else None))
-        if check_it:
-            assert len(found_objects_of_kind) == 0
+            if not len(found_objects_of_kind) == 0:
+                collection_counts = [len(gc.get_referrers(o)) for o in found_objects_of_kind]
+                class_types_found = set([o.__class__ for o in found_objects_of_kind])
+                class_types_found = set(["{0}x {1}"
+                                         "".format(len([o for o in found_objects_of_kind if isinstance(o, class_type)]),
+                                                   class_type.__name__)
+                                         for class_type in class_types_found])
+                print_method("of object of kind '{0}' have been generated {3} and there are {1} left over instances "
+                             "with respective reference numbers of {2} and those types {4}"
+                             "".format(object_class, len(found_objects_of_kind), collection_counts,
+                                       len(result_dict[name]['gen_file']) if name else None, class_types_found))
+            else:
+                print("of object of kind '{0}' have been generated {2} and there are {1} left over instances " \
+                      "".format(object_class, len(found_objects_of_kind),
+                                len(result_dict[name]['gen_file']) if name else None))
+            if check_it:
+                assert len(found_objects_of_kind) == 0
 
-    found_objects = list(set(found_objects))  # TODO why there are duplicated elements in
+        found_objects = list(set(found_objects))  # TODO why there are duplicated elements in
 
-    # Use this commented lines to find you references of you classes which you wanna debug
-    # BE AWARE every list generated in this script (above) is in the reference list, too!!!
-    # -> target_object.g. target_objects and found_objects_of_kind
-    if not searched_type:
+        # Use this commented lines to find you references of you classes which you wanna debug
+        # BE AWARE every list generated in this script (above) is in the reference list, too!!!
+        # -> target_object.g. target_objects and found_objects_of_kind
+        if not searched_type:
+            return found_objects
+
+        target_objects = [o for o in found_objects if o.__class__.__name__ == searched_type]
+
+        def get_classes_in_iter(it, name=True):
+            if isinstance(it, dict):
+                if name:
+                    return set(["{0}: {1}".format(key, element_in_iter.__class__.__name__)
+                                for key, element_in_iter in it.items()])
+                else:
+                    return set(["{0}: {1}".format(key, element_in_iter.__class__)
+                                for key, element_in_iter in it.items()])
+            else:
+                if name:
+                    return set([element_in_iter.__class__.__name__ for element_in_iter in it])
+                else:
+                    return set([element_in_iter.__class__ for element_in_iter in it])
+
+        def print_referrer(referrer):
+            if not hasattr(referrer, '__len__'):
+                pprint(referrer)
+            elif len(referrer) <= 3:
+                pprint(["{1} with {0} elements: ".format(len(referrer), referrer.__class__.__name__),
+                        referrer])
+            else:
+                pprint(["{1} with {0} elements of type: ".format(len(referrer), referrer.__class__.__name__),
+                        get_classes_in_iter(referrer)])
+
+        print("ignored_objects", ignored_objects)
+        print("found_objects", found_objects)
+        print("target_objects", target_objects)
+
+        if target_objects:
+            generate_graphs(target_objects)
+            return
+
         return found_objects
-
-    target_objects = [o for o in found_objects if o.__class__.__name__ == searched_type]
-
-    def get_classes_in_iter(it, name=True):
-        if isinstance(it, dict):
-            if name:
-                return set(["{0}: {1}".format(key, element_in_iter.__class__.__name__)
-                            for key, element_in_iter in it.items()])
-            else:
-                return set(["{0}: {1}".format(key, element_in_iter.__class__)
-                            for key, element_in_iter in it.items()])
-        else:
-            if name:
-                return set([element_in_iter.__class__.__name__ for element_in_iter in it])
-            else:
-                return set([element_in_iter.__class__ for element_in_iter in it])
-
-    def print_referrer(referrer):
-        if not hasattr(referrer, '__len__'):
-            pprint(referrer)
-        elif len(referrer) <= 3:
-            pprint(["{1} with {0} elements: ".format(len(referrer), referrer.__class__.__name__),
-                    referrer])
-        else:
-            pprint(["{1} with {0} elements of type: ".format(len(referrer), referrer.__class__.__name__),
-                    get_classes_in_iter(referrer)])
-
-    print("ignored_objects", ignored_objects)
-    print("found_objects", found_objects)
-    print("target_objects", target_objects)
-
-    if target_objects:
-        generate_graphs(target_objects)
-        return
-
-    if unpatch:
-        run_un_patching(elements)
-
-    return found_objects
+    finally:
+        if unpatch:
+            run_un_patching(elements)
 
 
 def run_model_construction():
