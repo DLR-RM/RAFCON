@@ -100,10 +100,19 @@ class LibraryStateModel(AbstractStateModel):
                 if self.state_copy_initialized:
                     logger.verbose("Multiple calls of prepare destruction for %s", self)
 
+        if self.income:
+            if recursive:
+                self.income.prepare_destruction()
+            self.income = None
         del self.input_data_ports[:]
         del self.output_data_ports[:]
         del self.outcomes[:]
         self.state = None
+        self.input_data_ports = None
+        self.output_data_ports = None
+        self.outcomes = None
+        self.observe = None
+        super(AbstractStateModel, self).prepare_destruction()
 
     def __eq__(self, other):
         if isinstance(other, LibraryStateModel):

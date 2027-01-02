@@ -153,8 +153,24 @@ class ImageCache(object):
 
         # Changed drawing parameter
         for key in parameters:
+            if key not in self.__last_parameters:
+                return False
+            old_val = self.__last_parameters[key]
+            new_val = parameters[key]
+            if old_val is new_val:
+                continue
+            if (
+                type(old_val) is type(new_val)
+                and type(old_val).__name__ == 'Color'
+                and hasattr(old_val, 'red')
+                and hasattr(old_val, 'green')
+                and hasattr(old_val, 'blue')
+            ):
+                if (old_val.red, old_val.green, old_val.blue) != (new_val.red, new_val.green, new_val.blue):
+                    return False
+                continue
             try:
-                if key not in self.__last_parameters or self.__last_parameters[key] != parameters[key]:
+                if old_val != new_val:
                     return False
             except (AttributeError, ValueError):
                 # Some values cannot be compared and raise an exception on comparison (e.g. numpy.ndarray). In this

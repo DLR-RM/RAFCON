@@ -105,10 +105,13 @@ def assert_logger_warnings_and_errors(caplog, expected_warnings=0, expected_erro
             counted_warnings += 1
         elif record.levelno == logging.ERROR:
             counted_errors += 1
-        # the exception info dict can hold references core and model objects
+        # the exception info dict and lazy log args can hold references to core and model objects
         # -> so the caplog does not allow gc to collect them
         if hasattr(record, 'exc_info'):
             record.exc_info = None
+        if record.args:
+            record.msg = record.getMessage()
+            record.args = ()
 
     formatter = Formatter("%(name)s: %(message)s")
     if counted_warnings != expected_warnings:
@@ -288,10 +291,11 @@ def shutdown_environment(caplog=None, expected_warnings=0, expected_errors=0,
 
 
 def shutdown_environment_only_core(caplog=None, expected_warnings=0, expected_errors=0):
-    from rafcon.core.singleton import state_machine_manager
+    from rafcon.core.singleton import state_machine_execution_engine, state_machine_manager
     # in the gui case, the state machines have to be deleted while the gui is still running with add_gui_callback
     # if add_gui_callback is not used, then a multi threading RuntimeError will be raised by the PatchedModelMT
     state_machine_manager.delete_all_state_machines()
+    state_machine_execution_engine.synchronization_counter = 0
     shutdown_environment(caplog, expected_warnings, expected_errors, unpatch_threading=False,
                          core_only=True)
 
