@@ -52,7 +52,13 @@ class _CustomSample:
     pass
 
 
+class _OuterContainer:
+    class Inner:
+        pass
+
+
 CUSTOM_QUALNAME = f"{_CustomSample.__module__}.{_CustomSample.__qualname__}"
+NESTED_QUALNAME = f"{_OuterContainer.Inner.__module__}.{_OuterContainer.Inner.__qualname__}"
 
 
 @pytest.mark.parametrize("expr, expected, canonical", [
@@ -274,6 +280,23 @@ def test_directional_type_compatibility(source_type, target_type, expected):
     ("set()", set[int], set()),
     ("frozenset()", frozenset[str], frozenset()),
     ("frozenset(['a', 'b'])", frozenset[str], frozenset({"a", "b"})),
+    ("[frozenset({1, 2}), frozenset()]", list[frozenset[int]], [frozenset({1, 2}), frozenset()]),
+    (
+        "{'k': (set(), frozenset(['a', 'b']))}",
+        dict[str, tuple[set[int], frozenset[str]]],
+        {"k": (set(), frozenset({"a", "b"}))},
+    ),
+    (
+        "{frozenset({1, 2}), frozenset({3})}",
+        set[frozenset[int]],
+        {frozenset({1, 2}), frozenset({3})},
+    ),
+    ("frozenset({(1, -2), (3, +4)})", frozenset[tuple[int, int]], frozenset({(1, -2), (3, 4)})),
+    (
+        "{frozenset({1, 2}): 'ok'}",
+        dict[frozenset[int], str],
+        {frozenset({1, 2}): "ok"},
+    ),
     ("$my_gvm_key", list[int], "$my_gvm_key"),
 ])
 def test_convert_string_value_to_generic_value_valid(string_val, data_type, expected):
@@ -288,12 +311,52 @@ def test_convert_string_value_to_generic_value_valid(string_val, data_type, expe
     ("{'a': 1}", dict[str, float]),
     ("{1, 2}", frozenset[int]),
     ("frozenset(123)", frozenset[int]),
+    ("frozenset('abc')", frozenset[str]),
+    ("[frozenset(123)]", list[frozenset[int]]),
+    ("[frozenset({1, 'bad'})]", list[frozenset[int]]),
+    ("[frozenset(iterable=[1, 2])]", list[frozenset[int]]),
+    ("[frozenset([1], [2])]", list[frozenset[int]]),
+    ("[eval('1')]", list[int]),
+    ("[__import__('os').getpid()]", list[int]),
+    ("[-True]", list[int]),
+    ("{**{1: 'a'}}", dict[int, str]),
     ("not_a_literal", list[str]),
     ("None", list[str]),
 ])
 def test_convert_string_value_to_generic_value_invalid(string_val, data_type):
     with pytest.raises(AttributeError):
         type_helpers.convert_string_value_to_type_value(string_val, data_type)
+
+
+def test_nested_class_qualname_format_and_round_trip():
+    formatted = generic_types.format_type_name(list[_OuterContainer.Inner])
+    assert formatted == f"list[{NESTED_QUALNAME}]"
+    assert "._OuterContainer.Inner" in formatted
+
+    # Rejected when not allowlisted and allow_untrusted_types is False.
+    with pytest.raises(ValueError, match="not in the allowed data types list"):
+        generic_types.parse_generic_type(
+            formatted,
+            allowed_types=SAFE_TEST_ALLOWED_TYPES,
+            allow_untrusted_types=False,
+        )
+
+    # Resolved cleanly when allowlisted under module.__qualname__.
+    allowed_with_nested = {**SAFE_TEST_ALLOWED_TYPES, NESTED_QUALNAME: _OuterContainer.Inner}
+    parsed_allowed = generic_types.parse_generic_type(
+        formatted,
+        allowed_types=allowed_with_nested,
+        allow_untrusted_types=False,
+    )
+    assert parsed_allowed == list[_OuterContainer.Inner]
+
+    # Resolved cleanly via untrusted lookup.
+    parsed_untrusted = generic_types.parse_generic_type(
+        formatted,
+        allowed_types=SAFE_TEST_ALLOWED_TYPES,
+        allow_untrusted_types=True,
+    )
+    assert parsed_untrusted == list[_OuterContainer.Inner]
 
 
 def test_parse_cache_and_validation_performance():
@@ -336,6 +399,10 @@ def test_real_jsonconversion_round_trip_and_allowlist(tmp_path):
             ("dict_bool_str", "dict[bool, str]", {True: "yes", False: "no"}),
             ("dict_nested", "dict[str, dict[float, list[int]]]", {"k": {1.5: [1, 2]}}),
             ("dict_str_tuple", "dict[str, tuple[float, float, float]]", {"p": (1.0, 2.0, 3.0)}),
+            ("dict_tuple_str", "dict[tuple[int, int], str]", {(1, 2): "origin", (3, 4): "end"}),
+            ("dict_frozenset_str", "dict[frozenset[int], str]", {frozenset({1, 2}): "pair"}),
+            ("dict_none_str", "dict[NoneType, str]", {None: "empty"}),
+            ("dict_mixed_collision", "dict[object, str]", {1: "int_key", "1": "str_key"}),
             ("tuple_fixed", "tuple[float, float, float]", (1.0, 2.0, 3.0)),
             ("tuple_var", "tuple[float, ...]", (1.0, 2.0)),
             ("tuple_empty", "tuple[()]", ()),
@@ -351,6 +418,8 @@ def test_real_jsonconversion_round_trip_and_allowlist(tmp_path):
             loaded = storage_utils.load_objects_from_json(path)
             assert loaded.data_type == port.data_type, name
             assert loaded.default_value == default_val, f"{name}: {loaded.default_value!r} != {default_val!r}"
+            if isinstance(default_val, dict):
+                assert [(type(k), k) for k in loaded.default_value] == [(type(k), k) for k in default_val], name
             assert generic_types.is_value_of_type(loaded.default_value, loaded.data_type), name
 
         # Also verify plain type stays a __type__ dict, ScopedVariable, and unsafe_init round-trips.
@@ -371,11 +440,10 @@ def test_real_jsonconversion_round_trip_and_allowlist(tmp_path):
             assert loaded_bundle["sv"].data_type == frozenset[str]
             assert loaded_bundle["sv"].default_value == frozenset({"alpha"})
 
-        # ScopedData round-trips via state_element_to_dict / from_dict (with dict key restoration).
+        # ScopedData round-trips via state_element_to_dict / from_dict.
         sd = ScopedData("sd_d", {"1": 10}, "dict[str, int]", "STATEA", ScopedVariable)
         sd_dict = ScopedData.state_element_to_dict(sd)
         assert sd_dict["value_type"] == "dict[str, int]"
-        sd_dict["value"] = {1: 10}  # Simulate jsonconversion coercing "1" -> 1
         for checks in (True, False):
             global_config.set_config_value("LOAD_SM_WITH_CHECKS", checks)
             sd_loaded = ScopedData.from_dict(sd_dict)

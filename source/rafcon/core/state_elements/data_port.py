@@ -120,8 +120,6 @@ class DataPort(StateElement):
         default_value = dictionary['default_value']
         if isinstance(data_type, str) or generic_types.get_origin(data_type) is not None:
             data_type = type_helpers.convert_string_to_type(data_type)
-        if default_value is not None and generic_types.is_parameterized_type(data_type):
-            default_value = generic_types.restore_json_dict_keys(default_value, data_type)
         # Allow creation of DataPort class when loading from YAML file
         safe_init = global_config.get_config_value("LOAD_SM_WITH_CHECKS", True)
         if cls == DataPort:

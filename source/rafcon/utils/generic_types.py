@@ -96,7 +96,8 @@ def format_type_name(data_type):
         module = getattr(data_type, '__module__', '')
         if module in _BUILTIN_MODULES:
             return data_type.__name__
-        return f"{module}.{data_type.__name__}" if module else data_type.__name__
+        qualname = getattr(data_type, '__qualname__', data_type.__name__)
+        return f"{module}.{qualname}" if module else qualname
 
     return getattr(data_type, '__name__', str(data_type))
 
@@ -511,10 +512,190 @@ def _find_mismatch_recursive(value, expected_type, path, strict):
     return f"{_format_path(path)}unsupported generic type {format_type_name(expected_type)}"
 
 
+def _always_true(_value):
+    return True
+
+
+@lru_cache(maxsize=512)
+def _compile_validator(expected_type):
+    """Compile a cached boolean fast-path validator for parameterized generic types.
+
+    Returns ``None`` for unsupported origins so callers fall back to
+    ``_find_mismatch_recursive`` for detailed error reporting.
+    """
+    origin = get_origin(expected_type)
+    if origin is None:
+        if expected_type is object:
+            return _always_true
+        if expected_type is _NONE_TYPE:
+            return lambda v: v is None
+        if expected_type is int:
+            return lambda v: type(v) is int or (isinstance(v, int) and not isinstance(v, bool))
+        if type(expected_type) is type:
+            return lambda v, _t=expected_type: type(v) is _t or isinstance(v, _t)
+        return None
+
+    args = get_args(expected_type)
+    if origin is list:
+        elem_type = args[0]
+        if elem_type is object:
+            return lambda v: isinstance(v, list)
+        if elem_type is int:
+            def _check_list_int(v):
+                if not isinstance(v, list):
+                    return False
+                for elem in v:
+                    if type(elem) is not int and (isinstance(elem, bool) or not isinstance(elem, int)):
+                        return False
+                return True
+            return _check_list_int
+        if type(elem_type) is type and elem_type is not _NONE_TYPE:
+            def _check_list_plain(v, _t=elem_type):
+                if not isinstance(v, list):
+                    return False
+                for elem in v:
+                    if type(elem) is not _t and not isinstance(elem, _t):
+                        return False
+                return True
+            return _check_list_plain
+        elem_check = _compile_validator(elem_type)
+        if elem_check is None:
+            return None
+        def _check_list(v, _chk=elem_check):
+            if not isinstance(v, list):
+                return False
+            for elem in v:
+                if not _chk(elem):
+                    return False
+            return True
+        return _check_list
+
+    if origin is dict:
+        key_type, val_type = args
+        key_check = None if key_type is object else _compile_validator(key_type)
+        val_check = None if val_type is object else _compile_validator(val_type)
+        if (key_type is not object and key_check is None) or (val_type is not object and val_check is None):
+            return None
+        if key_check is None and val_check is None:
+            return lambda v: isinstance(v, dict)
+        if key_check is None:
+            def _check_dict_v(v, _vchk=val_check):
+                if not isinstance(v, dict):
+                    return False
+                for val in v.values():
+                    if not _vchk(val):
+                        return False
+                return True
+            return _check_dict_v
+        if val_check is None:
+            def _check_dict_k(v, _kchk=key_check):
+                if not isinstance(v, dict):
+                    return False
+                for k in v:
+                    if not _kchk(k):
+                        return False
+                return True
+            return _check_dict_k
+        def _check_dict(v, _kchk=key_check, _vchk=val_check):
+            if not isinstance(v, dict):
+                return False
+            for k, val in v.items():
+                if not _kchk(k) or not _vchk(val):
+                    return False
+            return True
+        return _check_dict
+
+    if origin is tuple:
+        if not args:
+            return lambda v: isinstance(v, tuple) and not v
+        if len(args) == 2 and args[1] is Ellipsis:
+            elem_type = args[0]
+            if elem_type is object:
+                return lambda v: isinstance(v, tuple)
+            if elem_type is int:
+                def _check_tuple_var_int(v):
+                    if not isinstance(v, tuple):
+                        return False
+                    for elem in v:
+                        if type(elem) is not int and (isinstance(elem, bool) or not isinstance(elem, int)):
+                            return False
+                    return True
+                return _check_tuple_var_int
+            elem_check = _compile_validator(elem_type)
+            if elem_check is None:
+                return None
+            def _check_tuple_var(v, _chk=elem_check):
+                if not isinstance(v, tuple):
+                    return False
+                for elem in v:
+                    if not _chk(elem):
+                        return False
+                return True
+            return _check_tuple_var
+        checkers = tuple(_compile_validator(a) for a in args)
+        if any(c is None for c in checkers):
+            return None
+        expected_len = len(checkers)
+        if expected_len == 2:
+            c0, c1 = checkers
+            return lambda v, _c0=c0, _c1=c1: isinstance(v, tuple) and len(v) == 2 and _c0(v[0]) and _c1(v[1])
+        if expected_len == 3:
+            c0, c1, c2 = checkers
+            return (
+                lambda v, _c0=c0, _c1=c1, _c2=c2:
+                isinstance(v, tuple) and len(v) == 3 and _c0(v[0]) and _c1(v[1]) and _c2(v[2])
+            )
+        def _check_tuple_fixed(v, _len=expected_len, _chks=checkers):
+            if not isinstance(v, tuple) or len(v) != _len:
+                return False
+            for elem, chk in zip(v, _chks):
+                if not chk(elem):
+                    return False
+            return True
+        return _check_tuple_fixed
+
+    if origin is set or origin is frozenset:
+        elem_type = args[0]
+        if elem_type is object:
+            return lambda v, _o=origin: isinstance(v, _o)
+        if elem_type is int:
+            def _check_set_int(v, _o=origin):
+                if not isinstance(v, _o):
+                    return False
+                for elem in v:
+                    if type(elem) is not int and (isinstance(elem, bool) or not isinstance(elem, int)):
+                        return False
+                return True
+            return _check_set_int
+        if type(elem_type) is type and elem_type is not _NONE_TYPE:
+            def _check_set_plain(v, _o=origin, _t=elem_type):
+                if not isinstance(v, _o):
+                    return False
+                for elem in v:
+                    if type(elem) is not _t and not isinstance(elem, _t):
+                        return False
+                return True
+            return _check_set_plain
+        elem_check = _compile_validator(elem_type)
+        if elem_check is None:
+            return None
+        def _check_set(v, _o=origin, _chk=elem_check):
+            if not isinstance(v, _o):
+                return False
+            for elem in v:
+                if not _chk(elem):
+                    return False
+            return True
+        return _check_set
+
+    return None
+
+
 def find_type_mismatch(value, expected_type, strict=False):
     """Return ``None`` if ``value`` conforms to ``expected_type``, else a pinpointed error string.
 
-    Uses a fast-path for plain types with zero string allocations on the valid path.
+    Uses a fast-path for plain types and cached compiled predicates for parameterized types
+    with zero string or path allocations on the valid path.
     For parameterized types, element checking is always strict (e.g. ``bool`` is rejected for ``int``).
     """
     if expected_type is object:
@@ -527,6 +708,12 @@ def find_type_mismatch(value, expected_type, strict=False):
         if isinstance(value, expected_type):
             return None
         return f"expected {format_type_name(expected_type)}, got {type(value).__name__}"
+    try:
+        validator = _compile_validator(expected_type)
+    except TypeError:
+        validator = None
+    if validator is not None and validator(value):
+        return None
     return _find_mismatch_recursive(value, expected_type, (), strict)
 
 
@@ -605,26 +792,55 @@ def is_type_compatible(source_type, target_type):
     )
 
 
+def _safe_eval_value(node, depth=0):
+    """Safely evaluate a literal AST node plus ``set(...)`` and ``frozenset(...)`` calls."""
+    if depth > _MAX_TYPE_DEPTH:
+        raise ValueError(f"Value expression exceeds maximum nesting depth of {_MAX_TYPE_DEPTH}.")
+    if isinstance(node, ast.Constant):
+        return node.value
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+        operand = _safe_eval_value(node.operand, depth + 1)
+        if type(operand) in (int, float, complex):
+            return +operand if isinstance(node.op, ast.UAdd) else -operand
+        raise ValueError(f"Unsupported unary operand: {operand!r}")
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub)):
+        left = _safe_eval_value(node.left, depth + 1)
+        right = _safe_eval_value(node.right, depth + 1)
+        if type(left) in (int, float) and type(right) is complex:
+            return left + right if isinstance(node.op, ast.Add) else left - right
+        raise ValueError("Unsupported binary operation in literal value.")
+    if isinstance(node, ast.List):
+        return [_safe_eval_value(elt, depth + 1) for elt in node.elts]
+    if isinstance(node, ast.Tuple):
+        return tuple(_safe_eval_value(elt, depth + 1) for elt in node.elts)
+    if isinstance(node, ast.Set):
+        return {_safe_eval_value(elt, depth + 1) for elt in node.elts}
+    if isinstance(node, ast.Dict):
+        result = {}
+        for k_node, v_node in zip(node.keys, node.values):
+            if k_node is None:
+                raise ValueError("Dictionary unpacking is not allowed in literal value.")
+            result[_safe_eval_value(k_node, depth + 1)] = _safe_eval_value(v_node, depth + 1)
+        return result
+    if isinstance(node, ast.Call):
+        if isinstance(node.func, ast.Name) and node.func.id in ('set', 'frozenset') and not node.keywords:
+            constructor = set if node.func.id == 'set' else frozenset
+            if not node.args:
+                return constructor()
+            if len(node.args) == 1:
+                inner = _safe_eval_value(node.args[0], depth + 1)
+                if not isinstance(inner, (list, tuple, set, frozenset)):
+                    raise ValueError(f"Invalid {node.func.id} literal argument: {inner!r}")
+                return constructor(inner)
+        raise ValueError("Unsupported call in literal value.")
+    raise ValueError(f"Unsupported syntax in literal value: {type(node).__name__}")
+
+
 def convert_string_to_generic_value(string_value, data_type):
     """Safely parse a string literal and strictly validate it against a parameterized ``data_type``."""
-    origin = get_origin(data_type)
-    stripped = string_value.strip()
-
     try:
-        if origin is set and stripped == 'set()':
-            converted = set()
-        elif origin is frozenset:
-            if stripped == 'frozenset()':
-                converted = frozenset()
-            elif stripped.startswith('frozenset(') and stripped.endswith(')'):
-                inner = ast.literal_eval(stripped[len('frozenset('):-1])
-                if not isinstance(inner, (list, tuple, set, frozenset)):
-                    raise ValueError(f"Invalid frozenset literal: {string_value}")
-                converted = frozenset(inner)
-            else:
-                raise ValueError(f"Invalid frozenset literal: {string_value}")
-        else:
-            converted = ast.literal_eval(string_value)
+        tree = ast.parse(string_value.strip(), mode='eval')
+        converted = _safe_eval_value(tree.body)
     except (ValueError, SyntaxError, TypeError) as exc:
         raise AttributeError(
             f"Can't convert '{string_value}' to type '{format_type_name(data_type)}': {exc}"
@@ -636,60 +852,3 @@ def convert_string_to_generic_value(string_value, data_type):
             f"Can't convert '{string_value}' to type '{format_type_name(data_type)}': {mismatch}"
         )
     return converted
-
-
-def restore_json_dict_keys(value, expected_type):
-    """Restore JSON-encoded dict keys during ``from_dict`` deserialization only.
-
-    JSON only supports string object keys, and ``jsonconversion`` additionally converts
-    integer-like string keys to ``int``. This helper restores ``str`` (from ``int``),
-    ``float``, and ``bool`` (``"true"``/``"false"``) keys only when the declared port
-    type explicitly specifies them, leaving invalid keys untouched so validation rejects them.
-    """
-    origin = get_origin(expected_type)
-    if origin is None or value is None:
-        return value
-
-    args = get_args(expected_type)
-    if origin is dict and isinstance(value, dict):
-        key_type, val_type = args
-        restored = {}
-        for k, v in value.items():
-            if key_type is str and isinstance(k, int) and not isinstance(k, bool):
-                new_k = str(k)
-            elif key_type is float and isinstance(k, str):
-                try:
-                    new_k = float(k)
-                except ValueError:
-                    new_k = k
-            elif key_type is bool and isinstance(k, str):
-                if k == 'true':
-                    new_k = True
-                elif k == 'false':
-                    new_k = False
-                else:
-                    new_k = k
-            else:
-                new_k = k
-            restored[new_k] = restore_json_dict_keys(v, val_type)
-        return restored
-
-    if origin is list and isinstance(value, list):
-        elem_type = args[0]
-        if get_origin(elem_type) is not None:
-            return [restore_json_dict_keys(elem, elem_type) for elem in value]
-        return value
-
-    if origin is tuple and isinstance(value, tuple):
-        if not args:
-            return value
-        if len(args) == 2 and args[1] is Ellipsis:
-            elem_type = args[0]
-            if get_origin(elem_type) is not None:
-                return tuple(restore_json_dict_keys(elem, elem_type) for elem in value)
-            return value
-        if len(value) == len(args):
-            return tuple(restore_json_dict_keys(elem, arg_t) for elem, arg_t in zip(value, args))
-        return value
-
-    return value

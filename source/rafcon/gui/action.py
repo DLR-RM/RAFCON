@@ -51,11 +51,11 @@ from rafcon.gui.models import ContainerStateModel, LibraryStateModel
 from rafcon.gui.models.signals import MetaSignalMsg, ActionSignalMsg
 from rafcon.gui.utils.notification_overview import NotificationOverview
 
+from jsonconversion.decoder import JSONObjectDecoder
+from jsonconversion.encoder import JSONObjectEncoder
 from rafcon.utils import log
 from rafcon.utils.constants import RAFCON_TEMP_PATH_BASE, BY_EXECUTION_TRIGGERED_OBSERVABLE_STATE_METHODS
 from rafcon.utils.storage_utils import (
-    RAFCONJSONObjectDecoder,
-    RAFCONJSONObjectEncoder,
     get_allowed_classes,
     get_allowed_types,
     substitute_modules,
@@ -90,7 +90,7 @@ def create_state_image(state_m):
     :return: state_tuple tuple
     """
     state = state_m.state
-    core_data = json.dumps(state, cls=RAFCONJSONObjectEncoder,
+    core_data = json.dumps(state, cls=JSONObjectEncoder,
                            indent=4, check_circular=False, sort_keys=True)
 
     child_state_images = {}
@@ -118,7 +118,7 @@ def create_state_from_image(state_image):
     try:
         state_info = json.loads(
             state_image.core_data,
-            cls=RAFCONJSONObjectDecoder,
+            cls=JSONObjectDecoder,
             allowed_classes=get_allowed_classes(),
             allowed_types=get_allowed_types(),
             allow_untrusted_types=allow_untrusted_types,
@@ -479,7 +479,7 @@ class MetaDataAction(AbstractAction):
         AbstractAction.__init__(self, parent_path, state_machine_model, overview)
         self.action_type = "change " + overview.get_signal_message().change
 
-        meta_str = json.dumps(overview.get_affected_model().meta, cls=RAFCONJSONObjectEncoder,
+        meta_str = json.dumps(overview.get_affected_model().meta, cls=JSONObjectEncoder,
                               indent=4, check_circular=False, sort_keys=True)
 
         # get config option to allow untrusted types
@@ -487,7 +487,7 @@ class MetaDataAction(AbstractAction):
         try:
             self.meta = json.loads(
                 meta_str,
-                cls=RAFCONJSONObjectDecoder,
+                cls=JSONObjectDecoder,
                 allowed_classes=get_allowed_classes(),
                 allowed_types=get_allowed_types(),
                 allow_untrusted_types=allow_untrusted_types,

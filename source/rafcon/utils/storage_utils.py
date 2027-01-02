@@ -158,39 +158,16 @@ def get_allowed_classes():
         'builtins.tuple': builtins.tuple,
         'builtins.set': builtins.set,
         'builtins.frozenset': builtins.frozenset,
+        'builtins.dict': builtins.dict,
         # currently, .json files are still saved with python2 __builtin__ convention
         '__builtin__.tuple': builtins.tuple,
         '__builtin__.set': builtins.set,
         '__builtin__.frozenset': builtins.frozenset,
+        '__builtin__.dict': builtins.dict,
         # for legacy support of jsonconversion encodings of numpy.ndarray
         'numpy.ndarray': ndarray,
     }
     return RAFCON_ALLOWED_CLASSES
-
-
-class RAFCONJSONObjectEncoder(JSONObjectEncoder):
-    """JSONObjectEncoder extension adding ``frozenset`` support using the same format as ``set``/``tuple``."""
-
-    def isinstance(self, obj, cls):
-        if isinstance(obj, frozenset):
-            return False
-        return super().isinstance(obj, cls)
-
-    def default(self, obj):
-        if isinstance(obj, frozenset):
-            return {'__jsonqualname__': self.builtins_str + '.frozenset', 'items': list(obj)}
-        return super().default(obj)
-
-
-class RAFCONJSONObjectDecoder(JSONObjectDecoder):
-    """JSONObjectDecoder extension adding allowlisted ``frozenset`` reconstruction."""
-
-    def _dict_to_qualified_object(self, dictionary):
-        if '__jsonqualname__' in dictionary:
-            qualified_name = self.substitute_modules.get(dictionary['__jsonqualname__'], dictionary['__jsonqualname__'])
-            if qualified_name in self.allowed_classes and self.allowed_classes[qualified_name] is frozenset:
-                return frozenset(dictionary['items'])
-        return super()._dict_to_qualified_object(dictionary)
 
 
 def get_current_time_string():
@@ -216,7 +193,7 @@ def write_dict_to_json(dictionary, path, **kwargs):
     :param dictionary: The dictionary to get saved
     :param kwargs: optional additional parameters for dumper
     """
-    result_string = json.dumps(dictionary, cls=RAFCONJSONObjectEncoder,
+    result_string = json.dumps(dictionary, cls=JSONObjectEncoder,
                                indent=4, separators=(', ', ': '), builtins_str="__builtin__", sort_keys=True,
                                check_circular=False, **kwargs)
     with open(path, 'w') as f:
@@ -239,7 +216,7 @@ def load_objects_from_json(path, as_dict=False):
         try:
             result = json.load(
                 f,
-                cls=RAFCONJSONObjectDecoder,
+                cls=JSONObjectDecoder,
                 allowed_classes=get_allowed_classes(),
                 allowed_types=get_allowed_types(),
                 allow_untrusted_types=allow_untrusted_types,

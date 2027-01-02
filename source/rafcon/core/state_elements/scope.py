@@ -82,8 +82,6 @@ class ScopedVariable(DataPort):
         default_value = dictionary['default_value']
         if isinstance(data_type, str) or generic_types.get_origin(data_type) is not None:
             data_type = type_helpers.convert_string_to_type(data_type)
-        if default_value is not None and generic_types.is_parameterized_type(data_type):
-            default_value = generic_types.restore_json_dict_keys(default_value, data_type)
         safe_init = global_config.get_config_value("LOAD_SM_WITH_CHECKS", True)
         return cls(name, data_type, default_value, data_port_id, safe_init=safe_init)
 
@@ -176,8 +174,6 @@ class ScopedData(StateElement):
         value = dictionary['value']
         if isinstance(value_type, str) or generic_types.get_origin(value_type) is not None:
             value_type = type_helpers.convert_string_to_type(value_type)
-        if value is not None and generic_types.is_parameterized_type(value_type):
-            value = generic_types.restore_json_dict_keys(value, value_type)
         return ScopedData(dictionary['name'],
                           value, value_type,
                           dictionary['from_state'], dictionary['data_port_type'], safe_init=safe_init)
