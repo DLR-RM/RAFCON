@@ -28,8 +28,6 @@ import logging
 from collections import namedtuple
 
 from rafcon.design_patterns.mvc.model import ModelMT
-from jsonconversion.decoder import JSONObjectDecoder
-from jsonconversion.encoder import JSONObjectEncoder
 
 from rafcon.core.constants import UNIQUE_DECIDER_STATE_ID
 from rafcon.core.global_variable_manager import GlobalVariableManager
@@ -53,9 +51,15 @@ from rafcon.gui.models import ContainerStateModel, LibraryStateModel
 from rafcon.gui.models.signals import MetaSignalMsg, ActionSignalMsg
 from rafcon.gui.utils.notification_overview import NotificationOverview
 
+from jsonconversion.decoder import JSONObjectDecoder
+from jsonconversion.encoder import JSONObjectEncoder
 from rafcon.utils import log
 from rafcon.utils.constants import RAFCON_TEMP_PATH_BASE, BY_EXECUTION_TRIGGERED_OBSERVABLE_STATE_METHODS
-from rafcon.utils.storage_utils import substitute_modules, get_allowed_classes, RAFCON_ALLOWED_TYPES
+from rafcon.utils.storage_utils import (
+    get_allowed_classes,
+    get_allowed_types,
+    substitute_modules,
+)
 
 logger = log.get_logger(__name__)
 
@@ -116,12 +120,13 @@ def create_state_from_image(state_image):
             state_image.core_data,
             cls=JSONObjectDecoder,
             allowed_classes=get_allowed_classes(),
-            allowed_types=RAFCON_ALLOWED_TYPES,
+            allowed_types=get_allowed_types(),
             allow_untrusted_types=allow_untrusted_types,
             substitute_modules=substitute_modules)
     except ValueError as e:
         raise ValueError(
-            "Failed to load state machine! Enable import of untrusted data types in the "\
+            f"Failed to load state machine! {e} "
+            "Enable import of untrusted data types in the "
             "core configuration with the ALLOW_UNTRUSTED_DATA_TYPES field."
         ) from e
     if not isinstance(state_info, tuple):
@@ -484,12 +489,13 @@ class MetaDataAction(AbstractAction):
                 meta_str,
                 cls=JSONObjectDecoder,
                 allowed_classes=get_allowed_classes(),
-                allowed_types=RAFCON_ALLOWED_TYPES,
+                allowed_types=get_allowed_types(),
                 allow_untrusted_types=allow_untrusted_types,
                 substitute_modules=substitute_modules)
         except ValueError as e:
             raise ValueError(
-                "Failed to load state machine! Enable import of untrusted data types in the "\
+                f"Failed to load state machine! {e} "
+                "Enable import of untrusted data types in the "
                 "core configuration with the ALLOW_UNTRUSTED_DATA_TYPES field."
             ) from e
 

@@ -33,6 +33,7 @@ from rafcon.gui.clipboard import global_clipboard
 import rafcon.gui.helpers.state_machine as gui_helper_state_machine
 
 from rafcon.gui.utils.comparison import compare_variables
+from rafcon.utils import generic_types
 from rafcon.utils import log
 
 logger = log.get_logger(__name__)
@@ -172,8 +173,10 @@ class ScopedVariableListController(ListViewController):
         """
         data_port_id = self.list_store[path][self.ID_STORAGE_ID]
         try:
-            if self.model.state.scoped_variables[data_port_id].data_type.__name__ != new_variable_type_str:
-                self.model.state.scoped_variables[data_port_id].change_data_type(new_variable_type_str)
+            scoped_var = self.model.state.scoped_variables[data_port_id]
+            current_type_name = generic_types.format_type_name(scoped_var.data_type)
+            if current_type_name != new_variable_type_str:
+                scoped_var.change_data_type(new_variable_type_str)
         except ValueError as e:
             logger.error("Error while changing data type: {0}".format(e))
 
@@ -200,13 +203,7 @@ class ScopedVariableListController(ListViewController):
             tmp = self.get_new_list_store()
             for sv_model in self.model.scoped_variables:
                 data_type = sv_model.scoped_variable.data_type
-                # get name of type (e.g. ndarray)
-                data_type_name = data_type.__name__
-                # get module of type, e.g. numpy
-                data_type_module = data_type.__module__
-                # if the type is not a builtin type, also show the module
-                if data_type_module not in ['__builtin__', 'builtins']:
-                    data_type_name = data_type_module + '.' + data_type_name
+                data_type_name = generic_types.format_type_name(data_type)
                 tmp.append([sv_model.scoped_variable.name, data_type_name,
                             str(sv_model.scoped_variable.default_value), sv_model.scoped_variable.data_port_id,
                                 sv_model])

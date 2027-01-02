@@ -42,6 +42,7 @@ from rafcon.core.states.state import State
 from rafcon.core.states.state import StateExecutionStatus
 from rafcon.core.config import global_config
 from rafcon.utils.type_helpers import type_inherits_of_type
+from rafcon.utils import generic_types
 from rafcon.utils import log
 
 logger = log.get_logger(__name__)
@@ -1547,12 +1548,15 @@ class ContainerState(State):
         for output_name, value in dictionary.items():
             for output_data_port_key, data_port in state.output_data_ports.items():
                 if output_name == data_port.name:
-                    if not isinstance(value, data_port.data_type):
+                    mismatch = generic_types.find_type_mismatch(value, data_port.data_type)
+                    if mismatch is not None:
                         if (not ((type(value) is float or type(value) is int) and
                                      (data_port.data_type is float or data_port.data_type is int)) and
                                 not (isinstance(value, type(None)))):
-                            logger.error("The data type of output port {0} should be of type {1}, but is of type {2}".
-                                         format(output_name, data_port.data_type, type(value)))
+                            logger.error(
+                                "The data type of output port '%s' in state '%s' should be '%s': %s",
+                                output_name, state.name, generic_types.format_type_name(data_port.data_type), mismatch
+                            )
                         elif value is None:
                             logger.warning(
                                 "The value of output port is 'None'. It has replaced with the default value.")
@@ -1722,7 +1726,19 @@ class ContainerState(State):
                 # check if one of the data_types if type 'object'; in this case the data flow is always valid
                 if not (from_port.data_type is object or to_port.data_type is object):
                     if not type_inherits_of_type(from_port.data_type, to_port.data_type):
-                        return False, "Connection of two non-compatible data types"
+                        from_state_name = from_port.parent.name if from_port.parent is not None else '?'
+                        to_state_name = to_port.parent.name if to_port.parent is not None else '?'
+                        return False, (
+                            "Connection of two non-compatible data types: cannot flow from "
+                            "'{0}.{1}' ('{2}') to '{3}.{4}' ('{5}')".format(
+                                from_state_name,
+                                from_port.name,
+                                generic_types.format_type_name(from_port.data_type),
+                                to_state_name,
+                                to_port.name,
+                                generic_types.format_type_name(to_port.data_type),
+                            )
+                        )
         return True, "valid"
 
     def _check_data_port_id(self, data_port):
@@ -1890,8 +1906,8 @@ class ContainerState(State):
                               from_data_port.name,
                               to_data_port.parent.name,
                               to_data_port.name,
-                              from_data_port.data_type,
-                              to_data_port.data_type)
+                              generic_types.format_type_name(from_data_port.data_type),
+                              generic_types.format_type_name(to_data_port.data_type))
         return True, "valid"
 
     def _check_transition_validity(self, check_transition):

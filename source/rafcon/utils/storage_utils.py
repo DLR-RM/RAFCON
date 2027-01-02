@@ -76,11 +76,13 @@ RAFCON_ALLOWED_TYPES = {
     'builtins.dict': builtins.dict,
     'builtins.tuple': builtins.tuple,
     'builtins.set': builtins.set,
+    'builtins.frozenset': builtins.frozenset,
     'builtins.bytes': builtins.bytes,
     'builtins.range': builtins.range,
     'builtins.complex': builtins.complex,
     'builtins.bytearray': builtins.bytearray,
     'builtins.object': builtins.object,
+    'builtins.NoneType': type(None),
     # currently, .json files are still saved with python2 __builtin__ convention
     '__builtin__.int': builtins.int,
     '__builtin__.str': builtins.str,
@@ -90,12 +92,23 @@ RAFCON_ALLOWED_TYPES = {
     '__builtin__.dict': builtins.dict,
     '__builtin__.tuple': builtins.tuple,
     '__builtin__.set': builtins.set,
+    '__builtin__.frozenset': builtins.frozenset,
     '__builtin__.bytes': builtins.bytes,
     '__builtin__.range': builtins.range,
     '__builtin__.complex': builtins.complex,
     '__builtin__.bytearray': builtins.bytearray,
     '__builtin__.object': builtins.object,
+    '__builtin__.NoneType': type(None),
 }
+
+
+def get_allowed_types():
+    """Return the centralized allowlist mapping of safe data types.
+
+    Future startup-loaded allowlists can extend this mapping so generic expressions
+    such as ``list[MyClass]`` are accepted without enabling ``ALLOW_UNTRUSTED_DATA_TYPES``.
+    """
+    return RAFCON_ALLOWED_TYPES
 
 
 def get_allowed_classes():
@@ -144,9 +157,13 @@ def get_allowed_classes():
         # python3 builtins classes that need to be reconstructed (e.g. for meta_data.json)
         'builtins.tuple': builtins.tuple,
         'builtins.set': builtins.set,
+        'builtins.frozenset': builtins.frozenset,
+        'builtins.dict': builtins.dict,
         # currently, .json files are still saved with python2 __builtin__ convention
         '__builtin__.tuple': builtins.tuple,
         '__builtin__.set': builtins.set,
+        '__builtin__.frozenset': builtins.frozenset,
+        '__builtin__.dict': builtins.dict,
         # for legacy support of jsonconversion encodings of numpy.ndarray
         'numpy.ndarray': ndarray,
     }
@@ -201,12 +218,13 @@ def load_objects_from_json(path, as_dict=False):
                 f,
                 cls=JSONObjectDecoder,
                 allowed_classes=get_allowed_classes(),
-                allowed_types=RAFCON_ALLOWED_TYPES,
+                allowed_types=get_allowed_types(),
                 allow_untrusted_types=allow_untrusted_types,
                 substitute_modules=substitute_modules)
         except ValueError as e:
             raise ValueError(
-                "Failed to load state machine! Enable import of untrusted data types in the "\
+                f"Failed to load state machine! {e} "
+                "Enable import of untrusted data types in the "
                 "core configuration with the ALLOW_UNTRUSTED_DATA_TYPES field."
             ) from e
     f.close()

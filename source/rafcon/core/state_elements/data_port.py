@@ -24,6 +24,7 @@ from rafcon.core.id_generator import generate_data_port_id
 from rafcon.core.state_elements.state_element import StateElement
 from rafcon.core.decorators import lock_state_machine
 from rafcon.core.config import global_config
+from rafcon.utils import generic_types
 from rafcon.utils import log
 from rafcon.utils import type_helpers
 logger = log.get_logger(__name__)
@@ -82,16 +83,23 @@ class DataPort(StateElement):
     def _unsafe_init(self, name, data_type, default_value, parent):
         self._name = name
         if data_type is not None:
-            self._data_type = data_type
+            if isinstance(data_type, str) or generic_types.get_origin(data_type) is not None:
+                self._data_type = type_helpers.convert_string_to_type(data_type)
+            else:
+                self._data_type = data_type
         if isinstance(default_value, str):
-            self._default_value = type_helpers.convert_string_value_to_type_value(default_value, data_type)
+            if default_value == "None":
+                self._default_value = None
+            else:
+                self._default_value = type_helpers.convert_string_value_to_type_value(default_value, self._data_type)
         else:
             self._default_value = default_value
         if parent:
             self._parent = ref(parent)
 
     def __str__(self):
-        return "DataPort '{0}' [{1}] ({3} {2})".format(self.name, self.data_port_id, self.data_type, self.default_value)
+        return "DataPort '{0}' [{1}] ({3} {2})".format(
+            self.name, self.data_port_id, generic_types.format_type_name(self.data_type), self.default_value)
 
     def __copy__(self):
         return self.__class__(self._name, self._data_type, self._default_value, self._data_port_id, None,
@@ -110,6 +118,8 @@ class DataPort(StateElement):
         name = dictionary['name']
         data_type = dictionary['data_type']
         default_value = dictionary['default_value']
+        if isinstance(data_type, str) or generic_types.get_origin(data_type) is not None:
+            data_type = type_helpers.convert_string_to_type(data_type)
         # Allow creation of DataPort class when loading from YAML file
         safe_init = global_config.get_config_value("LOAD_SM_WITH_CHECKS", True)
         if cls == DataPort:
@@ -125,7 +135,7 @@ class DataPort(StateElement):
         return {
             'data_port_id': state_element.data_port_id,
             'name': state_element.name,
-            'data_type': state_element.data_type,
+            'data_type': generic_types.serialize_data_type(state_element.data_type),
             'default_value': state_element.default_value
         }
 
@@ -215,16 +225,16 @@ class DataPort(StateElement):
         if default_value is None:
             default_value = self.default_value
 
-        if type_helpers.type_inherits_of_type(type(default_value), self._data_type):
+        if generic_types.is_value_of_type(default_value, self._data_type):
             self._default_value = default_value
         else:
-
-            if old_data_type.__name__ == "float" and data_type == "int":
+            old_type_name = generic_types.format_type_name(old_data_type)
+            if old_type_name == "float" and data_type == "int":
                 if self.default_value:
                     self._default_value = int(default_value)
                 else:
                     self._default_value = 0
-            elif old_data_type.__name__ == "int" and data_type == "float":
+            elif old_type_name == "int" and data_type == "float":
                 if self.default_value:
                     self._default_value = float(default_value)
                 else:
@@ -251,20 +261,23 @@ class DataPort(StateElement):
                 if default_value == "None":
                     return None
 
+                raw_default_value = default_value
                 default_value = type_helpers.convert_string_value_to_type_value(default_value, data_type)
                 if default_value is None:
                     raise AttributeError("Could not convert default value '{0}' to data type '{1}'.".format(
-                        default_value, data_type))
+                        raw_default_value, generic_types.format_type_name(data_type)))
             else:
-                if not isinstance(default_value, self.data_type):
+                mismatch = generic_types.find_type_mismatch(default_value, data_type)
+                if mismatch is not None:
+                    location = " (state '{0}')".format(self.parent.get_path()) if self.parent is not None else ""
+                    expected_name = generic_types.format_type_name(data_type)
+                    message = (
+                        "Handed default value '{0}' does not match data type '{1}' for {2}{3}: {4}."
+                    ).format(default_value, expected_name, self, location, mismatch)
                     if self._no_type_error_exceptions:
-                        logger.error("Handed default value '{0}' is of type '{1}' but data port data type is {2} {3}."
-                                       "".format(default_value, type(default_value), data_type, self))
+                        logger.error(message)
                     else:
-                        raise TypeError("Handed default value '{0}' is of type '{1}' but data port data type is {2}"
-                                        "{3} of {4}.".format(default_value, type(default_value), data_type,
-                                                             self,
-                                                             self.parent.get_path() if self.parent is not None else ""))
+                        raise TypeError(message)
 
         return default_value
 

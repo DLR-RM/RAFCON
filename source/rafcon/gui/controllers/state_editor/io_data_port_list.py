@@ -34,6 +34,7 @@ from rafcon.gui.views.state_editor.output_port_list import OutputPortsListView
 import rafcon.gui.helpers.state_machine as gui_helper_state_machine
 
 from rafcon.gui.utils.comparison import compare_variables
+from rafcon.utils import generic_types
 from rafcon.utils import log
 
 logger = log.get_logger(__name__)
@@ -209,13 +210,7 @@ class DataPortListController(ListViewController):
         for data_port_m in self.data_port_model_list:
             data_port_id = data_port_m.data_port.data_port_id
             data_type = data_port_m.data_port.data_type
-            # get name of type (e.g. ndarray)
-            data_type_name = data_type.__name__
-            # get module of type, e.g. numpy
-            data_type_module = data_type.__module__
-            # if the type is not a builtin type, also show the module
-            if data_type_module not in ['__builtin__', 'builtins']:
-                data_type_name = data_type_module + '.' + data_type_name
+            data_type_name = generic_types.format_type_name(data_type)
             if data_port_m.data_port.default_value is None:
                 default_value = "None"
             else:
@@ -265,7 +260,8 @@ class DataPortListController(ListViewController):
         """
         try:
             data_port_id = self.list_store[path][self.ID_STORAGE_ID]
-            if self.state_data_port_dict[data_port_id].data_type.__name__ != new_data_type_str:
+            current_type_name = generic_types.format_type_name(self.state_data_port_dict[data_port_id].data_type)
+            if current_type_name != new_data_type_str:
                 self.state_data_port_dict[data_port_id].change_data_type(new_data_type_str)
         except ValueError as e:
             logger.exception("Error while changing data type")
