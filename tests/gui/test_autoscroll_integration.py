@@ -1,7 +1,7 @@
 import os
 
-os.environ["GDK_SCALE"] = "1"
-os.environ["GDK_DPI_SCALE"] = "1"
+os.environ.setdefault("GDK_SCALE", "1")
+os.environ.setdefault("GDK_DPI_SCALE", "1")
 os.environ.setdefault("GDK_BACKEND", "x11")  # avoid Wayland fractional scaling
 
 import time
@@ -57,21 +57,17 @@ config_options = {
         "GAPHAS_EDITOR_AUTO_FOCUS_OF_ROOT_STATE": False,
         "GRAPHAS_EDITOR_AUTOSCROLL_SPEED": 100,
     },
-    # the GUI widget needs to stay in a defined, reproducable size for the autoscroll tests.
-    # the editor view size here is (400, 600)
+    # Hide docked sidebars so the editor fills the window regardless of screen size or WM auto-maximize.
     "runtime_config": {
         "MAIN_WINDOW_MAXIMIZED": False,
         "MAIN_WINDOW_SIZE": _MAIN_WINDOW_SIZE,
         "MAIN_WINDOW_POS": (0, 0),
-        "LEFT_BAR_DOCKED_POS": 400,
-        "RIGHT_BAR_DOCKED_POS": _MAIN_WINDOW_SIZE[0] - 200,
-        "CONSOLE_DOCKED_POS": _MAIN_WINDOW_SIZE[1] - 100,
         "LEFT_BAR_WINDOW_UNDOCKED": False,
         "RIGHT_BAR_WINDOW_UNDOCKED": False,
         "CONSOLE_WINDOW_UNDOCKED": False,
-        "LEFT_BAR_HIDDEN": False,
-        "RIGHT_BAR_HIDDEN": False,
-        "CONSOLE_HIDDEN": False,
+        "LEFT_BAR_HIDDEN": True,
+        "RIGHT_BAR_HIDDEN": True,
+        "CONSOLE_HIDDEN": True,
     },
 }
 
@@ -87,7 +83,7 @@ def open_test_state_machine(gui):
 
     gui(menubar_ctrl.on_open_activate, None, None, sm_path_autoscroll)
     time.sleep(0.5)
-    testing_utils.wait_for_gui()
+    gui(testing_utils.wait_for_gui)
 
     sm_m = smm_m.state_machines[smm_m.selected_state_machine_id]
     sm_id = sm_m.state_machine.state_machine_id
@@ -104,7 +100,7 @@ def close_test_state_machine(gui):
     menubar_ctrl = rafcon.gui.singleton.main_window_controller.menu_bar_controller
     gui(menubar_ctrl.on_stop_activate, None)
     gui(menubar_ctrl.on_close_all_activate, None, None)
-    testing_utils.wait_for_gui()
+    gui(testing_utils.wait_for_gui)
 
 
 def _center_state_in_view(view, state_v):
@@ -136,6 +132,7 @@ def _assert_centered(view, state_v, tol=2.0):
     center_y = view.get_allocated_height() / 2.0
     assert abs(cx - center_x) <= tol, f"x off by {cx - center_x:.1f}px"
     assert abs(cy - center_y) <= tol, f"y off by {cy - center_y:.1f}px"
+    return cx, cy
 
 
 def _get_handle_pos(view, state_v, handle):
@@ -158,15 +155,30 @@ def _make_event(event_type, x, y, button=1, state=None):
     return event
 
 
-def _zoom_into_view(gui, view, x, y):
+def _zoom_into_view(gui, view, x, y, max_steps=60):
     from gi.repository import Gdk
     from rafcon.gui.mygaphas.tools import ZoomTool
 
     tool = gui(ZoomTool, view)
     scroll_event = _make_event(Gdk.EventType.SCROLL, x, y)
-    while view._matrix[0] <= 15.0:
+
+    def _has_scroll_room():
+        adj_h = view.get_hadjustment()
+        adj_v = view.get_vadjustment()
+        view_w = view.get_allocated_width()
+        view_h = view.get_allocated_height()
+        right_room = adj_h.get_upper() - (adj_h.get_value() + adj_h.get_page_size())
+        bottom_room = adj_v.get_upper() - (adj_v.get_value() + adj_v.get_page_size())
+        return right_room > view_w * 0.75 and bottom_room > view_h * 0.25
+
+    # Zoom until there is generous scroll room past the right/bottom viewport edge
+    # so dragging into the 30px autoscroll zone does not immediately hit the parent border.
+    for _ in range(max_steps):
+        if gui(_has_scroll_room):
+            break
         gui(tool.on_scroll, scroll_event)
-    _assert_overflow(view)
+    gui(_assert_overflow, view, "h")
+    gui(_assert_overflow, view, "v")
 
 
 def _assert_overflow(view, axis="h"):
@@ -180,20 +192,76 @@ def _assert_overflow(view, axis="h"):
     return adj
 
 
-def _drag_into_autoscroll_zone(gui, view, tool, move_event, max_steps=100):
-    """Step pointer smoothly toward and just past the right viewport edge until autoscroll starts."""
-    target_x = view.get_allocated_width() + 5
+def _drag_into_autoscroll_zone(gui, view, tool, move_event, monkeypatch, max_steps=100):
+    """Step pointer smoothly into the right autoscroll border margin and run at least one cycle."""
+    from gi.repository import GLib
+    from rafcon.utils.gui_functions import call_gui_callback
+
+    # Dispatch simulated input at PRIORITY_DEFAULT (matching real GDK events) and avoid
+    # gui()'s wait_for_gui() here: gaphas schedules update_back_buffer at PRIORITY_HIGH_IDLE,
+    # which otherwise starves call_gui_callback's default PRIORITY_LOW and causes
+    # wait_for_gui() to spin while _on_autoscroll returns True (or stop early at high zoom).
+    ticks = 0
+    orig_on_autoscroll = tool._on_autoscroll
+
+    def _spy_on_autoscroll(widget, frame_clock):
+        nonlocal ticks
+        ticks += 1
+        return orig_on_autoscroll(widget, frame_clock)
+
+    monkeypatch.setattr(tool, "_on_autoscroll", _spy_on_autoscroll)
+
+    def _step_once(x):
+        move_event.x = x
+        tool.on_motion_notify(move_event)
+        return tool._is_dragging(), tool._scroll_tick_id
+
+    view_w = call_gui_callback(view.get_allocated_width, priority=GLib.PRIORITY_DEFAULT)
+    target_x = view_w - max(1, tool._margin // 2)
     step = max(20.0, (target_x - move_event.x) / 5.0)
+    armed = False
     for _ in range(max_steps):
         if tool._scroll_tick_id != 0:
-            return
-        move_event.x = min(move_event.x + step, target_x)
-        gui(tool.on_motion_notify, move_event)
-        testing_utils.wait_for_gui()
-        assert tool._is_dragging(), "item drag did not start"
-        if move_event.x >= target_x and tool._scroll_tick_id == 0:
-            target_x += 10
-    raise AssertionError("autoscroll did not activate within bounded drag steps")
+            armed = True
+            break
+        dragging, tick_id = call_gui_callback(
+            _step_once, min(move_event.x + step, target_x), priority=GLib.PRIORITY_DEFAULT
+        )
+        assert dragging, "item drag did not start"
+        if tick_id != 0:
+            armed = True
+            break
+        if move_event.x >= target_x:
+            target_x += 5
+    assert armed, "autoscroll did not activate within bounded drag steps"
+
+    deadline = time.monotonic() + 5.0
+    while ticks < 1 and tool._scroll_tick_id != 0 and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert ticks >= 1, "autoscroll tick callback did not execute"
+
+
+def _stop_autoscroll_drag(view, tool, move_event, stop_condition):
+    from gi.repository import Gdk, GLib
+    from rafcon.utils.gui_functions import call_gui_callback
+
+    if stop_condition == "BUTTON_RELEASE":
+        stop_event = _make_event(
+            Gdk.EventType.BUTTON_RELEASE, move_event.x, move_event.y
+        )
+        call_gui_callback(tool.on_button_release, stop_event, priority=GLib.PRIORITY_DEFAULT)
+    elif stop_condition == "DRAG_BACK":
+        # Move to viewport center: at high zoom a handle or port's starting
+        # position can lie within or beyond the bottom autoscroll margin.
+        w, h = call_gui_callback(
+            lambda: (view.get_allocated_width(), view.get_allocated_height()),
+            priority=GLib.PRIORITY_DEFAULT,
+        )
+        move_event.x = w / 2.0
+        move_event.y = h / 2.0
+        call_gui_callback(tool.on_motion_notify, move_event, priority=GLib.PRIORITY_DEFAULT)
+    call_gui_callback(testing_utils.wait_for_gui)
+    assert call_gui_callback(lambda: tool._scroll_tick_id) == 0, "autoscroll did not stop"
 
 
 def _item_drag_into_autoscroll_and_stop(
@@ -211,33 +279,22 @@ def _item_drag_into_autoscroll_and_stop(
 
     gui(view.unselect_all)
     gui(view.select_item, state_v)
-    testing_utils.wait_for_gui()
 
-    cx, cy = view.get_matrix_i2v(state_v).transform_point(
-        state_v.width / 2, state_v.height / 2
+    cx, cy = gui(
+        lambda: view.get_matrix_i2v(state_v).transform_point(
+            state_v.width / 2, state_v.height / 2
+        )
     )
     select_event = _make_event(Gdk.EventType.BUTTON_PRESS, cx, cy)
     gui(tool.on_button_press, select_event)
-    testing_utils.wait_for_gui()
 
     assert tool._item is not None, "tool did not select the state item"
 
     move_event = _make_event(Gdk.EventType.MOTION_NOTIFY, cx, cy)
     move_event.state = move_event.get_state()[1] | Gdk.EventMask.BUTTON_PRESS_MASK
 
-    _drag_into_autoscroll_zone(gui, view, tool, move_event)
-
-    if stop_condition == "BUTTON_RELEASE":
-        stop_event = _make_event(
-            Gdk.EventType.BUTTON_RELEASE, move_event.x, move_event.y
-        )
-        gui(tool.on_button_release, stop_event)
-        testing_utils.wait_for_gui()
-    elif stop_condition == "DRAG_BACK":
-        move_event.x = cx
-        move_event.y = cy
-        gui(tool.on_motion_notify, move_event)
-        testing_utils.wait_for_gui()
+    _drag_into_autoscroll_zone(gui, view, tool, move_event, monkeypatch)
+    _stop_autoscroll_drag(view, tool, move_event, stop_condition)
 
 
 def _handle_drag_into_autoscroll_and_stop(
@@ -249,52 +306,35 @@ def _handle_drag_into_autoscroll_and_stop(
 
     tool = gui(MoveHandleTool, view)
 
-    monkeypatch.setattr(
-        tool, "grabbed_item", lambda: state_v
-    )  # deterministic item grab
-    monkeypatch.setattr(tool, "grabbed_handle", lambda: state_v.handles()[SE])
+    handle = state_v.handles()[SE]
     # Deactivate guides (snapping)
     monkeypatch.setattr("rafcon.gui.mygaphas.guide.GuidedStateMixin.MARGIN", 0)
 
     gui(view.unselect_all)
     gui(view.select_item, state_v)
-    testing_utils.wait_for_gui()
+    gui(setattr, view, "hovered_item", state_v)
 
-    assert tool.grabbed_handle is not None, "tool did not select the handle"
-    # get curent position of handle
-    cx, cy = _get_handle_pos(view, state_v, tool.grabbed_handle())
+    # get current position of handle
+    cx, cy = gui(_get_handle_pos, view, state_v, handle)
     select_event = _make_event(Gdk.EventType.BUTTON_PRESS, cx, cy)
     gui(tool.on_button_press, select_event)
-    testing_utils.wait_for_gui()
+    assert tool.grabbed_item is state_v, "tool did not grab the state item"
+    assert tool.grabbed_handle is handle, "tool did not grab the SE handle"
 
     move_event = _make_event(Gdk.EventType.MOTION_NOTIFY, cx, cy)
     move_event.state = move_event.get_state()[1] | Gdk.EventMask.BUTTON_PRESS_MASK
 
-    _drag_into_autoscroll_zone(gui, view, tool, move_event)
-
-    if stop_condition == "BUTTON_RELEASE":
-        stop_event = _make_event(
-            Gdk.EventType.BUTTON_RELEASE, move_event.x, move_event.y
-        )
-        gui(tool.on_button_release, stop_event)
-        testing_utils.wait_for_gui()
-    elif stop_condition == "DRAG_BACK":
-        move_event.x = cx
-        move_event.y = cy
-        gui(tool.on_motion_notify, move_event)
-        testing_utils.wait_for_gui()
+    _drag_into_autoscroll_zone(gui, view, tool, move_event, monkeypatch)
+    _stop_autoscroll_drag(view, tool, move_event, stop_condition)
 
 
 def _connection_drag_into_autoscroll_and_stop(
     gui, view, state_v, monkeypatch, stop_condition="BUTTON_RELEASE"
 ):
     from gi.repository import Gdk
-    from gaphas.aspect import HandleFinder
     from rafcon.gui.mygaphas.tools import ConnectionCreationTool
 
     def _get_output_port_handle(state_v, port_name=None):
-        from rafcon.gui.mygaphas.items.ports import OutputPortView
-
         # state_v.output_ports (or .outputs) holds the OutputPortView objects
         for port_v in state_v.outputs:
             if port_name is None or port_v.model.data_port.name == port_name:
@@ -303,30 +343,23 @@ def _connection_drag_into_autoscroll_and_stop(
 
     tool = gui(ConnectionCreationTool)
     tool.view = view
+    gui(setattr, view, "hovered_item", state_v)
 
     port_v, handle = _get_output_port_handle(state_v, "output_1")
-    # get curent position of handles
-    cx, cy = _get_handle_pos(view, port_v, handle)
+    # get current position of handles
+    cx, cy = gui(_get_handle_pos, view, port_v, handle)
     select_event = _make_event(Gdk.EventType.BUTTON_PRESS, cx, cy)
     gui(tool.on_button_press, select_event)
-    testing_utils.wait_for_gui()
+    assert tool._start_port_v is port_v, "tool did not select the output port"
 
     move_event = _make_event(Gdk.EventType.MOTION_NOTIFY, cx, cy)
     move_event.state = move_event.get_state()[1] | Gdk.EventMask.BUTTON_PRESS_MASK
+    # Drag along the vertical midpoint so the connection stays clear of sibling ports
+    # (e.g. FQNEQG's output_0 at the same y coordinate as PHVUSJ's output_1).
+    move_event.y = gui(view.get_allocated_height) / 2.0
 
-    _drag_into_autoscroll_zone(gui, view, tool, move_event)
-
-    if stop_condition == "BUTTON_RELEASE":
-        stop_event = _make_event(
-            Gdk.EventType.BUTTON_RELEASE, move_event.x, move_event.y
-        )
-        gui(tool.on_button_release, stop_event)
-        testing_utils.wait_for_gui()
-    elif stop_condition == "DRAG_BACK":
-        move_event.x = cx
-        move_event.y = cy
-        gui(tool.on_motion_notify, move_event)
-        testing_utils.wait_for_gui()
+    _drag_into_autoscroll_zone(gui, view, tool, move_event, monkeypatch)
+    _stop_autoscroll_drag(view, tool, move_event, stop_condition)
 
 
 @pytest.mark.parametrize("gui", [config_options], indirect=True)
@@ -339,8 +372,8 @@ def test_autoscroll_item_release_button(gui, monkeypatch):
     state_m = sm_m.get_state_model_by_path(execution_state_2)
     state_v = canvas.get_view_for_model(state_m)
 
-    x, y = _center_state_in_view(view=view, state_v=state_v)
-    _assert_centered(view, state_v)
+    gui(_center_state_in_view, view, state_v)
+    x, y = gui(_assert_centered, view, state_v)
     _zoom_into_view(gui, view, x, y)
     # release button in autoscroll zone to stop autoscroll
     _item_drag_into_autoscroll_and_stop(
@@ -358,8 +391,8 @@ def test_autoscroll_item_drag_back(gui, monkeypatch):
     state_m = sm_m.get_state_model_by_path(execution_state_2)
     state_v = canvas.get_view_for_model(state_m)
 
-    x, y = _center_state_in_view(view=view, state_v=state_v)
-    _assert_centered(view, state_v)
+    gui(_center_state_in_view, view, state_v)
+    x, y = gui(_assert_centered, view, state_v)
     _zoom_into_view(gui, view, x, y)
     # drag item back out of autoscroll zone to stop autoscrolling
     _item_drag_into_autoscroll_and_stop(gui, view, state_v, monkeypatch, "DRAG_BACK")
@@ -376,8 +409,8 @@ def test_autoscroll_handle_release_button(gui, monkeypatch):
     state_m = sm_m.get_state_model_by_path(execution_state_2)
     state_v = canvas.get_view_for_model(state_m)
 
-    x, y = _center_state_in_view(view=view, state_v=state_v)
-    _assert_centered(view, state_v)
+    gui(_center_state_in_view, view, state_v)
+    x, y = gui(_assert_centered, view, state_v)
     _zoom_into_view(gui, view, x, y)
     _handle_drag_into_autoscroll_and_stop(
         gui, view, state_v, monkeypatch, "BUTTON_RELEASE"
@@ -395,8 +428,8 @@ def test_autoscroll_handle_drag_back(gui, monkeypatch):
     state_m = sm_m.get_state_model_by_path(execution_state_2)
     state_v = canvas.get_view_for_model(state_m)
 
-    x, y = _center_state_in_view(view=view, state_v=state_v)
-    _assert_centered(view, state_v)
+    gui(_center_state_in_view, view, state_v)
+    x, y = gui(_assert_centered, view, state_v)
     _zoom_into_view(gui, view, x, y)
     _handle_drag_into_autoscroll_and_stop(gui, view, state_v, monkeypatch, "DRAG_BACK")
 
@@ -412,8 +445,8 @@ def test_autoscroll_connection_release_button(gui, monkeypatch):
     state_m = sm_m.get_state_model_by_path(execution_state_2)
     state_v = canvas.get_view_for_model(state_m)
 
-    x, y = _center_state_in_view(view=view, state_v=state_v)
-    _assert_centered(view, state_v)
+    gui(_center_state_in_view, view, state_v)
+    x, y = gui(_assert_centered, view, state_v)
     _zoom_into_view(gui, view, x, y)
     _connection_drag_into_autoscroll_and_stop(
         gui, view, state_v, monkeypatch, "BUTTON_RELEASE"
@@ -431,8 +464,8 @@ def test_autoscroll_connection_drag_back(gui, monkeypatch):
     state_m = sm_m.get_state_model_by_path(execution_state_2)
     state_v = canvas.get_view_for_model(state_m)
 
-    x, y = _center_state_in_view(view=view, state_v=state_v)
-    _assert_centered(view, state_v)
+    gui(_center_state_in_view, view, state_v)
+    x, y = gui(_assert_centered, view, state_v)
     _zoom_into_view(gui, view, x, y)
     _connection_drag_into_autoscroll_and_stop(
         gui, view, state_v, monkeypatch, "DRAG_BACK"
